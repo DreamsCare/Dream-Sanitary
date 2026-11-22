@@ -16,7 +16,11 @@ Using a PostgreSQL role permitted to create databases, create a local database, 
 createdb dreams_sanitary
 ```
 
-Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to your PostgreSQL connection string. The API initializes its tables and inserts/updates the three catalogue entries when it starts.
+Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to your PostgreSQL connection string. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS` with credentials from your email provider. Set `EMAIL_TO` to the inbox that should receive contact, order and newsletter notifications. `EMAIL_FROM` must be an address your provider allows you to send from; if omitted, the SMTP username is used. Add your MegaPay credentials as `MEGAPAY_API_KEY` and `MEGAPAY_EMAIL`; keep both in `server/.env`, never in frontend code or source control. The API initializes its tables and inserts/updates the three catalogue entries when it starts.
+
+In your MegaPay account, set the webhook URL to `https://<your-public-api-domain>/api/payments/megapay/callback`. The API must be deployed on a publicly reachable HTTPS domain for MegaPay to send payment results. The server verifies successful callbacks using MegaPay's transaction-status endpoint before marking an order paid.
+
+The configured MegaPay key is used for live payment requests. Do not test checkout with a real customer's number; make a controlled payment with your own phone before opening the site to customers.
 
 ## Install and run
 
@@ -42,16 +46,32 @@ The Express server serves `client/dist` after the frontend is built. Set `CLIENT
 
 ## What is included
 
-- Responsive React storefront with product details, cart and order-request checkout.
-- Express API with product catalogue, contact/wholesale enquiries and order-request endpoints.
-- PostgreSQL schema for catalogue entries, orders, order items and enquiries.
+- Responsive React storefront with product details, cart and M-Pesa STK checkout through MegaPay.
+- Express API with product catalogue, contact/wholesale enquiries, MegaPay payment initiation, webhook verification and payment-status endpoints.
+- SMTP email notifications for contact and wholesale enquiries, orders and newsletter subscribers. Payment-related order emails are sent after the STK request and after the provider verifies successful payment.
+- M-Pesa payments are initiated server-side, and orders are marked paid only after MegaPay's transaction status is verified. Failed/cancelled STK requests do not mark orders paid.
+- PostgreSQL schema for catalogue entries, orders, order items, payments, newsletter subscribers and enquiries.
 - Product imagery supplied in `Dreams Sanitary Images`.
 - Educational journal, FAQ, sizing, product-use, delivery, returns, privacy and terms pages.
 
-Checkout records an **order request**, not a paid or confirmed order. The server calculates the product subtotal using database prices and does not collect payment credentials. Dreams must confirm stock, delivery charges, fulfilment and payment arrangements with the customer.
+Checkout requests M-Pesa payment for the product subtotal using the server-calculated database prices. The application never asks for or stores a customer's M-Pesa PIN. Delivery charges, if any, are confirmed separately.
 
 ## Before publishing
 
 The supplied content is an editorial brief, not verification of current business operations. Confirm prices, product specifications, pack quantities, manufacturer sizing measurements, stock, delivery areas/fees, return terms, support channels, legal policies and all claims before launch. The M/L and L/XL pack quantities and the official size measurements are intentionally not invented. Customer contact information is not displayed until verified.
 
-Have the privacy and terms pages reviewed against actual business practices and applicable Kenyan requirements. The order and enquiry data is stored in PostgreSQL; restrict database access, configure backups and establish appropriate retention/access procedures before using real customer information.
+Have the privacy and terms pages reviewed against actual business practices and applicable Kenyan requirements. Order, payment, enquiry, newsletter subscription and pending email notification data is stored in PostgreSQL; restrict database access, configure backups and establish appropriate retention/access procedures before using real customer information.
+
+## SEO and search visibility
+
+The client includes page titles and descriptions, canonical and social-sharing metadata, organization/product structured data, `robots.txt` and an XML sitemap for `https://dreamsanitary.com`. The cart and unknown-page views are marked `noindex`. Keep the sitemap in sync when public routes or journal articles change.
+
+These launch steps still require the live domain and verified business accounts:
+
+- Confirm the preferred domain (including whether `www` redirects to the canonical domain), HTTPS, and that production hosting serves the SPA routes and public SEO files correctly.
+- Verify the site in Google Search Console and Bing Webmaster Tools, then submit `https://dreamsanitary.com/sitemap.xml` and resolve any crawl/indexing issues.
+- Create or claim Google Business Profile and Bing Places listings only if the business meets their eligibility rules. Verify the business name, customer-facing address or service area, category, phone, hours and photos; do not publish an unverified address.
+- Review every product, sizing, price, delivery, health and availability statement against current packaging and operations. Structured product prices must match the live catalogue.
+- Add official social-profile links when confirmed and earn genuine customer reviews and relevant links over time. Search sitelinks, local panels, rankings and rich results are selected by search platforms; markup and setup cannot guarantee them.
+
+The storefront is a client-rendered React SPA. Search engines that execute JavaScript can render it, but server-side rendering or prerendering is not configured; some crawlers and social preview bots may not see route-specific content or metadata. Consider prerendering before launch if broad crawler and social-card compatibility is required.

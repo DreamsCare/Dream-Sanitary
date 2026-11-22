@@ -7,16 +7,94 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } fro
 import { articles, faqs, pageContent, products as initialProducts } from './data.js';
 
 const money = (amount) => `KSh ${Number(amount).toLocaleString('en-KE')}`;
+const siteUrl = 'https://dreamsanitary.com';
 const whatsappUrl = 'https://wa.me/254722212212';
-const supportEmail = 'info@dreamsanitary.com';
+const supportEmail = 'care@dreamsanitary.com';
+const productPreviewImages = {
+  'S/M': '/Products_Images/S_M.png',
+  'M/L': '/Products_Images/M_L.png',
+  'L/XL': '/Products_Images/L_XL.png',
+};
+const checkoutKeyStorage = 'dreams-checkout-key';
 
-function usePageMeta(title, description) {
+function createCheckoutKey() {
+  const key = window.crypto.randomUUID();
+  try {
+    localStorage.setItem(checkoutKeyStorage, key);
+  } catch {
+    // Checkout can still proceed for this page session if browser storage is unavailable.
+  }
+  return key;
+}
+
+function getCheckoutKey() {
+  try {
+    const stored = localStorage.getItem(checkoutKeyStorage);
+    if (stored && /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i.test(stored)) return stored;
+  } catch {
+    // Generate an in-memory key when browser storage is unavailable.
+  }
+  return createCheckoutKey();
+}
+
+function setMetaTag(attribute, key, content) {
+  let meta = document.head.querySelector(`meta[${attribute}="${key}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute(attribute, key);
+    document.head.append(meta);
+  }
+  meta.setAttribute('content', content);
+}
+
+function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
+  const { pathname } = useLocation();
   useEffect(() => {
-    document.title = title ? `${title} | Dreams Sanitary Panties` : 'Dreams Sanitary Panties Kenya | Comfort You Can Trust';
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta && description) meta.setAttribute('content', description);
+    const pageTitle = title ? `${title} | Dreams Sanitary Panties` : 'Dreams Sanitary Panties Kenya | Comfort You Can Trust';
+    const pageDescription = description || (title
+      ? `${title}. Explore Dreams sanitary panties, product information and customer support in Kenya.`
+      : 'Discover Dreams sanitary panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+    const canonicalPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+    const canonicalUrl = new URL(canonicalPath, siteUrl).href;
+    const socialImage = `${siteUrl}/images/Home%20page.jpeg`;
+
+    document.title = pageTitle;
+    setMetaTag('name', 'description', pageDescription);
+    setMetaTag('name', 'robots', noindex ? 'noindex, follow' : 'index, follow');
+    setMetaTag('property', 'og:type', 'website');
+    setMetaTag('property', 'og:site_name', 'Dreams Sanitary Panties');
+    setMetaTag('property', 'og:title', pageTitle);
+    setMetaTag('property', 'og:description', pageDescription);
+    setMetaTag('property', 'og:url', canonicalUrl);
+    setMetaTag('property', 'og:image', socialImage);
+    setMetaTag('name', 'twitter:card', 'summary_large_image');
+    setMetaTag('name', 'twitter:title', pageTitle);
+    setMetaTag('name', 'twitter:description', pageDescription);
+    setMetaTag('name', 'twitter:image', socialImage);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.append(canonical);
+    }
+    canonical.href = canonicalUrl;
+
+    const schemaScriptId = 'route-structured-data';
+    let schemaScript = document.getElementById(schemaScriptId);
+    if (structuredData) {
+      if (!schemaScript) {
+        schemaScript = document.createElement('script');
+        schemaScript.id = schemaScriptId;
+        schemaScript.type = 'application/ld+json';
+        document.head.append(schemaScript);
+      }
+      schemaScript.textContent = JSON.stringify(structuredData);
+    } else {
+      schemaScript?.remove();
+    }
     window.scrollTo(0, 0);
-  }, [title, description]);
+  }, [title, description, noindex, pathname, structuredData]);
 }
 
 function Header({ cartCount }) {
@@ -66,6 +144,7 @@ function Header({ cartCount }) {
 
 function PagePhotoBand() {
   const { pathname } = useLocation();
+  if (pathname === '/where-to-buy') return null;
   const photos = {
     '/': ['18.jpeg', 'Dreams sanitary panties for everyday care'],
     '/shop': ['6.jpeg', 'Dreams products for your personal care routine'],
@@ -119,7 +198,7 @@ function Footer() {
           <p>Comfort you can trust.<br />Protection you can feel.</p>
           <span className="footer-location">Kenya · Nairobi</span>
           <a className="footer-contact-link" href={`https://wa.me/254722212212`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
-          <a className="footer-contact-link" href="mailto:info@dreamsanitary.com"><Mail size={15} /> info@dreamsanitary.com</a>
+          <a className="footer-contact-link" href={`mailto:${supportEmail}`}><Mail size={15} /> {supportEmail}</a>
         </div>
         <div className="footer-column"><h3>Explore</h3><Link to="/shop">Shop all</Link><Link to="/where-to-buy">Where to buy</Link><Link to="/about">Our story</Link><Link to="/period-care">Period care guide</Link><Link to="/postpartum-care">Postpartum care</Link><Link to="/journal">Care journal</Link><Link to="/wholesale">Partner with us</Link></div>
         <div className="footer-column"><h3>We're here to help</h3><Link to="/size-guide">Size guide</Link><Link to="/how-it-works">How it works</Link><Link to="/faq">FAQs</Link><Link to="/delivery">Delivery information</Link><Link to="/returns">Returns & refunds</Link><Link to="/contact">Contact us</Link></div>
@@ -131,17 +210,20 @@ function Footer() {
 }
 
 function ProductCard({ product, index = 0, onAdd }) {
+  const alternateImage = product.alternateImage || productPreviewImages[product.size];
   return (
     <article className={`product-card product-card-${index % 3}`}>
       <Link to={`/products/${product.slug}`} className="product-card-image">
         <span className="product-badge">{product.badge || product.size}</span>
-        <img src={product.image} alt={product.alt || product.name} loading="lazy" />
+        <img className="product-card-primary" src={product.image} alt={product.alt || product.name} loading="lazy" />
+        {alternateImage && <img className="product-card-alternate" src={alternateImage} alt="" aria-hidden="true" loading="lazy" />}
+        {alternateImage && <span className="product-image-hint" aria-hidden="true">Hover to preview</span>}
         <span className="product-card-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
       </Link>
       <div className="product-card-info">
         <div className="product-card-title"><div><span className="eyebrow">{product.shortName || `Size ${product.size}`}</span><h3><Link to={`/products/${product.slug}`}>{product.name}</Link></h3></div><strong>{money(product.price)}<small> / pack</small></strong></div>
         <p>{product.description}</p>
-        <button className="text-button" onClick={() => onAdd(product)}>{'Add to bag'} <ArrowRight size={15} /></button>
+        <button className="product-card-add" onClick={() => onAdd(product)}>Add to bag <ArrowRight size={15} /></button>
       </div>
     </article>
   );
@@ -205,8 +287,29 @@ function SectionHeading({ eyebrow, title, copy, link, linkLabel }) {
   );
 }
 
-function Home({ products, onAdd }) {
+function Home({ products, onAdd, onSubmit }) {
+  const [newsletterStatus, setNewsletterStatus] = useState({ kind: '', text: '' });
+  const [newsletterBusy, setNewsletterBusy] = useState(false);
   usePageMeta('', 'Discover Dreams sanitary panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+  const handleNewsletterSubmit = async (event) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setNewsletterBusy(true);
+    setNewsletterStatus({ kind: '', text: '' });
+    try {
+      await onSubmit('/api/newsletter', {
+        email: form.get('email'),
+        consent: form.get('consent') === 'on',
+      });
+      formElement.reset();
+      setNewsletterStatus({ kind: 'success', text: 'Thank you. You’re subscribed to Dreams updates.' });
+    } catch (error) {
+      setNewsletterStatus({ kind: 'error', text: error.message });
+    } finally {
+      setNewsletterBusy(false);
+    }
+  };
   return (
     <main id="main">
       <section className="hero">
@@ -296,7 +399,7 @@ function Home({ products, onAdd }) {
 
       <section className="partner-strip"><div><span className="eyebrow">RETAIL & WHOLESALE</span><h2>A good fit for your <em>shelves?</em></h2><p>We welcome pharmacies, supermarkets, retailers, distributors and women’s health partners across Kenya and East Africa. Wholesale cartons contain 24 packs.</p></div><Link to="/wholesale" className="button button-light">Wholesale enquiry <ArrowUpRight size={16} /></Link><span className="partner-flower">✳</span></section>
       <section className="where-preview"><div className="where-preview-icon"><MapPin size={22} /></div><div><span className="eyebrow">FIND DREAMS NEAR YOU</span><h2>Wondering where to <em>buy?</em></h2><p>Shop directly online, or ask us to help confirm a stockist near you.</p></div><Link className="button button-dark" to="/where-to-buy">Where to buy <ArrowRight size={16} /></Link></section>
-      <section className="newsletter-strip"><div><span className="eyebrow">GENTLE REMINDERS, REAL TIPS</span><h2>Care tips and launch news.<br /><em>No noise.</em></h2><p>Occasional notes from Dreams. Unsubscribe anytime by emailing us.</p></div><a className="button button-dark" href={`mailto:${supportEmail}?subject=Join%20Dreams%20care%20tips%20and%20launch%20news`}>Join by email <Mail size={16} /></a></section>
+      <section className="newsletter-strip"><div><span className="eyebrow">GENTLE REMINDERS, REAL TIPS</span><h2>Care tips and launch news.<br /><em>No noise.</em></h2><p>Occasional notes from Dreams. Unsubscribe anytime by emailing us.</p></div><form className="site-form newsletter-signup-form" onSubmit={handleNewsletterSubmit} aria-label="Newsletter sign up"><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label><label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using my email for newsletter updates, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>{newsletterStatus.text && <p className={`form-status ${newsletterStatus.kind}`} role="status">{newsletterStatus.text}</p>}<button className="button button-dark" disabled={newsletterBusy}>{newsletterBusy ? 'Joining…' : 'Join by email'} <Mail size={16} /></button></form></section>
     </main>
   );
 }
@@ -309,14 +412,29 @@ function Shop({ products, onAdd }) {
 function ProductDetail({ products, onAdd }) {
   const { slug } = useParams();
   const product = products.find((item) => item.slug === slug);
-  usePageMeta(product?.name || 'Product details', product?.description);
+  const structuredData = useMemo(() => product ? ({
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    image: new URL(product.image, siteUrl).href,
+    sku: product.id,
+    brand: { '@type': 'Brand', name: 'Dreams' },
+    offers: {
+      '@type': 'Offer',
+      url: `${siteUrl}/products/${product.slug}`,
+      priceCurrency: 'KES',
+      price: Number(product.price),
+    },
+  }) : undefined, [product]);
+  usePageMeta(product?.name || 'Product details', product?.description, { noindex: !product, structuredData });
   if (!product) return <NotFound />;
   return <main id="main" className="section-shell product-detail"><div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><Link to="/shop">Shop</Link><span>/</span><span>{product.size}</span></div><div className="product-detail-grid"><div className="product-detail-visual"><span className="product-badge">{product.badge}</span><img src={product.image} alt={product.alt || product.name} /></div><div className="product-detail-copy"><span className="eyebrow">DREAMS · {product.size}</span><h1>{product.name}</h1><p className="product-detail-intro">{product.description}</p><div className="detail-price">{money(product.price)} <span>per pack</span></div><div className="detail-rule" /><h2>A few details</h2><ul className="detail-list">{product.details.map((detail) => <li key={detail}><Check size={16} />{detail}</li>)}</ul><p className="product-disclaimer">Every pack contains 10 individually sealed panties. Size recommendations are indicative; please see our size guide. Our team confirms availability and delivery before your order is finalized.</p><button className="button button-dark button-wide" onClick={() => onAdd(product)}>Add to bag <Plus size={17} /></button><Link className="product-help-link" to="/size-guide">Want help with sizing? <span>Visit the size guide <ArrowRight size={14} /></span></Link><Link className="product-help-link" to="/contact">Have a question? <span>Contact our team <ArrowRight size={14} /></span></Link></div></div><section className="product-care-note"><span className="eyebrow">A QUICK REMINDER</span><p>Follow the simple wear, removal and disposal steps supplied with Dreams products. Do not flush; always dispose of used panties in the trash.</p><Link to="/how-it-works" className="text-button">Learn how it works <ArrowRight size={15} /></Link></section></main>;
 }
 
 function ContentPage({ content, eyebrow = 'A LITTLE MORE ABOUT DREAMS', children, titleOverride }) {
   const title = titleOverride || content.title;
-  usePageMeta(title);
+  usePageMeta(title, content.intro);
   return <main id="main" className="inner-page content-page"><section className="content-hero"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{content.intro}</p></section>{children || <section className="content-sections">{content.sections.map(([heading, body], index) => <article className="content-row" key={heading}><span className="content-row-number">0{index + 1}</span><h2>{heading}</h2><p>{body}</p></article>)}</section>}<div className="content-bottom-cta"><div><span className="eyebrow">HERE FOR YOU</span><h2>Questions? We’re happy to help.</h2></div><Link to="/contact" className="button button-dark">Get in touch <ArrowRight size={16} /></Link></div></main>;
 }
 
@@ -347,7 +465,7 @@ function SizeGuide({ products }) {
 }
 
 function FAQPage() {
-  usePageMeta('Frequently asked questions');
+  usePageMeta('Frequently asked questions', 'Find answers about Dreams sanitary panties, available sizes, ordering, delivery and customer support.');
   return <main id="main" className="inner-page faq-page"><section className="content-hero"><span className="eyebrow">GOOD QUESTIONS, CLEAR ANSWERS</span><h1>A few things<br />you might <em>wonder.</em></h1><p>Here are answers to some of the questions we hear most often. Still curious? We’re only a message away.</p></section><section className="faq-list">{faqs.map(([question, answer], index) => <details className="faq-item" key={question}><summary><span className="faq-index">0{index + 1}</span><b>{question}</b><ChevronDown size={19} /></summary><p>{answer}</p></details>)}</section><div className="faq-contact"><div><span className="eyebrow">DIDN'T FIND YOUR ANSWER?</span><h2>We're here to help.</h2></div><Link className="button button-dark" to="/contact">Send us a note <ArrowRight size={16} /></Link></div></main>;
 }
 
@@ -359,7 +477,7 @@ function Journal() {
 function Article() {
   const { slug } = useParams();
   const article = articles.find((item) => item.slug === slug);
-  usePageMeta(article?.title || 'Journal article', article?.description);
+  usePageMeta(article?.title || 'Journal article', article?.description, { noindex: !article });
   if (!article) return <NotFound />;
   return <main id="main" className="article-page"><div className="article-top"><Link to="/journal"><ArrowLeft size={15} /> Back to journal</Link><span className="eyebrow">{article.category}</span></div><article className="article-content"><span className="eyebrow">THE DREAMS CARE JOURNAL</span><h1>{article.title}</h1><p className="article-lede">{article.description}</p><div className="article-rule" /><div className="article-body">{article.sections.map(([heading, body], index) => <section key={heading}><span className="article-number">0{index + 1}</span><h2>{heading}</h2><p>{body}</p></section>)}</div><aside className="article-reminder"><Heart size={17} /><p>Questions about a Dreams product? <Link to="/contact">Our team is here to help.</Link></p></aside><Link to="/shop" className="button button-dark">Explore Dreams products <ArrowRight size={16} /></Link></article></main>;
 }
@@ -391,7 +509,7 @@ function Contact({ onSubmit }) {
       setBusy(false);
     }
   };
-  usePageMeta('Contact Dreams customer support');
+  usePageMeta('Contact Dreams customer support', 'Contact Dreams in Kenya for product, size, order, delivery and wholesale enquiries.');
   return <main id="main" className="inner-page contact-page"><section className="contact-intro"><span className="eyebrow">A REAL PERSON IS HERE</span><h1>Let’s talk.<br /><em>We’re listening.</em></h1><p>Questions about sizes, use, orders or anything else? Message us on WhatsApp or write an email. We’ll get back to you personally.</p><div className="contact-direct"><a href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={18} /><span><b>WhatsApp</b>+254 722 212 212</span><ArrowUpRight size={16} /></a><a href={`mailto:${supportEmail}`}><Mail size={18} /><span><b>Email</b>{supportEmail}</span><ArrowUpRight size={16} /></a></div><div className="contact-note"><Heart size={17} /><span>Delivery timing and cost depend on location. Contact us to confirm before ordering.</span></div></section><section className="contact-form-area"><div className="form-heading"><span className="eyebrow">SEND A MESSAGE</span><h2>How can we help?</h2></div><form className="site-form" onSubmit={handleSubmit}><div className="form-two-col"><label>Your name<input name="name" autoComplete="name" required maxLength="120" placeholder="First and last name" /></label><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label></div><div className="form-two-col"><label>Phone number <span>(optional)</span><input name="phone" type="tel" autoComplete="tel" maxLength="40" placeholder="+254 ..." /></label><label>What can we help with?<select name="type" defaultValue="product"><option value="product">Product information</option><option value="sizing">Size assistance</option><option value="order">Existing order</option><option value="delivery">Delivery enquiry</option><option value="returns">Returns and refunds</option><option value="other">Something else</option></select></label></div><label>Order number <span>(if applicable)</span><input name="orderNumber" maxLength="80" placeholder="e.g. your order reference" /></label><label>Your message<textarea name="message" rows="5" required minLength="10" maxLength="3000" placeholder="Tell us a little more..." /></label><label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using these details to respond to my enquiry, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>{status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}<button className="button button-dark" disabled={busy}>{busy ? 'Sending…' : 'Send your message'} <ArrowRight size={16} /></button></form></section></main>;
 }
 
@@ -431,45 +549,23 @@ function Wholesale({ onSubmit }) {
 }
 
 function WhereToBuy() {
-  usePageMeta('Where to buy Dreams Sanitary Panties', 'Order directly from the Dreams online collection or contact us to check a verified local stockist.');
-  const retailers = [
-    { name: 'Haweya Suban Baby Shop', mark: 'HS', tone: 'sky' },
-    { name: 'Esmanda Baby Shop', mark: 'ES', tone: 'gold' },
-    { name: 'MyDawa', mark: 'mD', tone: 'pink' },
-    { name: 'Peekaboo', mark: 'P', tone: 'orange' },
-    { name: 'Quickmart', mark: 'Q', tone: 'plum' },
-    { name: 'Jumia', mark: 'J', tone: 'yellow' },
-    { name: 'Kilimall', mark: 'K', tone: 'red' },
-    { name: 'Liam Baby Shop', mark: 'L', tone: 'blue' },
-    { name: 'Al Hamdu Baby Shop', mark: 'AH', tone: 'sand' },
-    { name: 'Savanna Baby Shop', mark: 'S', tone: 'lilac' },
-  ];
-  const renderRetailer = (retailer, index, duplicate = false) => (
-    <div className="retailer-card" key={`${duplicate ? 'copy-' : ''}${retailer.name}-${index}`} aria-hidden={duplicate || undefined}>
-      <span className={`retailer-mark retailer-mark-${retailer.tone}`}>{retailer.mark}</span>
-      <span className="retailer-name">{retailer.name}</span>
-    </div>
-  );
+  usePageMeta('Where to buy Dreams Sanitary Panties', 'Find Dreams Sanitary Panties at Best Baby Shop Nairobi and the Dreams Head Office in Nairobi CBD.');
   return <main id="main" className="where-to-buy-page">
     <section className="stockist-marquee">
       <span className="eyebrow">WHERE TO FIND US</span>
-      <h1>Also Available At</h1>
-      <p>Shop Dreams online or visit us in-store at these trusted shops<br className="stockist-break" /> across Kenya.</p>
-      <div className="retailer-marquee" aria-label="Dreams retail and online partners">
-        <div className="retailer-row retailer-row-left">
-          <div className="retailer-track">{retailers.slice(0, 5).map((retailer, index) => renderRetailer(retailer, index))}{retailers.slice(0, 5).map((retailer, index) => renderRetailer(retailer, index, true))}</div>
-        </div>
-        <div className="retailer-row retailer-row-right">
-          <div className="retailer-track">{retailers.slice(5).map((retailer, index) => renderRetailer(retailer, index))}{retailers.slice(5).map((retailer, index) => renderRetailer(retailer, index, true))}</div>
-        </div>
+      <h1>Find Dreams in Nairobi</h1>
+      <p>Our confirmed in-person locations.</p>
+      <div className="confirmed-locations" aria-label="Confirmed Dreams locations">
+        <article className="confirmed-location">
+          <span className="confirmed-location-icon"><MapPin size={22} /></span>
+          <div><span className="eyebrow">BABY SHOP</span><h2>Best Baby Shop</h2><p>Nairobi</p></div>
+        </article>
+        <article className="confirmed-location">
+          <span className="confirmed-location-icon"><MapPin size={22} /></span>
+          <div><span className="eyebrow">DREAMS</span><h2>Dreams Head Office</h2><p>Nairobi CBD</p></div>
+        </article>
       </div>
-      <Link to="/shop" className="stockist-shop-link">Shop Dreams online <ArrowRight size={16} /></Link>
     </section>
-    <section className="buy-options section-shell">
-      <article className="buy-option buy-option-online"><span className="buy-option-number">01</span><span className="eyebrow">THE DREAMS ONLINE STORE</span><h2>Shop with us, <em>directly.</em></h2><p>Browse all three sizes. Send an order request and our team will confirm stock, delivery charges and payment details with you before anything is finalized.</p><Link className="button button-dark" to="/shop">Choose your size <ArrowRight size={16} /></Link><span className="buy-option-foot">Official Dreams online ordering</span></article>
-      <article className="buy-option buy-option-stockists"><span className="buy-option-number">02</span><span className="eyebrow">YOUR LOCAL STOCKIST</span><h2>Prefer to shop <em>nearby?</em></h2><p>Contact us with your town or area and we’ll help confirm current retailer availability before you make the trip.</p><a className="button button-light" href={whatsappUrl} target="_blank" rel="noreferrer">WhatsApp your location <MessageCircle size={16} /></a><span className="buy-option-foot"><MapPin size={14} /> Confirm availability before visiting</span></article>
-    </section>
-    <section className="where-retailer-cta"><div><span className="eyebrow">A RETAILER OR PHARMACY?</span><h2>Let’s get Dreams on <em>your shelves.</em></h2><p>We’d love to hear from businesses interested in stocking Dreams products.</p></div><Link className="button button-dark" to="/wholesale">Become a stockist <ArrowRight size={16} /></Link></section>
   </main>;
 }
 
@@ -478,9 +574,10 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
   const [busy, setBusy] = useState(false);
   const [order, setOrder] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutKey, setCheckoutKey] = useState(getCheckoutKey);
   const cartItems = useMemo(() => cart.map((item) => ({ ...item, product: products.find((product) => product.id === item.id) })).filter((item) => item.product), [cart, products]);
   const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  usePageMeta('Your shopping bag');
+  usePageMeta('Your shopping bag', 'Review the Dreams sanitary panty packs in your bag before placing an order.', { noindex: true });
   useEffect(() => {
     if (!checkoutOpen) return undefined;
     const handleKeyDown = (event) => {
@@ -493,6 +590,35 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       document.body.classList.remove('checkout-is-open');
     };
   }, [checkoutOpen, busy]);
+  useEffect(() => {
+    if (!order || order.paymentStatus !== 'pending') return undefined;
+    let active = true;
+    const checkPayment = async () => {
+      try {
+        const response = await fetch(`/api/payments/${encodeURIComponent(order.orderNumber)}`, { cache: 'no-store' });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Payment status is unavailable.');
+        if (active) {
+          setOrder((current) => current?.orderNumber === result.orderNumber
+            ? { ...current, ...result }
+            : current);
+        }
+      } catch {
+        if (active) {
+          setStatus({
+            kind: 'error',
+            text: 'We could not check the payment status just now. Keep this page open while we try again.',
+          });
+        }
+      }
+    };
+    const timer = window.setInterval(() => { void checkPayment(); }, 4000);
+    void checkPayment();
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [order?.orderNumber, order?.paymentStatus]);
   const handleSubmit = async (event) => {
     event.preventDefault();
     setBusy(true);
@@ -500,32 +626,53 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
     const data = Object.fromEntries(new FormData(event.currentTarget));
     try {
       const result = await onSubmit('/api/orders', {
+        checkoutKey,
         customer: { name: data.name, email: data.email, phone: data.phone },
         deliveryAddress: data.deliveryAddress,
         deliveryNotes: data.deliveryNotes,
         consent: data.consent === 'on',
         items: cartItems.map(({ product, quantity }) => ({ productId: product.id, quantity })),
       });
+      setCheckoutKey(createCheckoutKey());
       setOrder(result);
-      setStatus({ kind: 'success', text: `Your order request has been received. Reference: ${result.orderNumber}. Our team will contact you to confirm availability, delivery and payment.` });
+      setStatus({ kind: 'success', text: `M-Pesa payment requested for order ${result.orderNumber}.` });
       cartItems.forEach(({ id }) => remove(id));
       setCheckoutOpen(false);
     } catch (error) {
+      if (error.retryWithNewKey) setCheckoutKey(createCheckoutKey());
       setStatus({ kind: 'error', text: error.message });
     } finally {
       setBusy(false);
     }
   };
-  if (order) return <main id="main" className="checkout-success"><div className="success-icon"><Check size={31} /></div><span className="eyebrow">ORDER REQUEST RECEIVED</span><h1>Thank you,<br /><em>we’ve got it.</em></h1><p>{status.text}</p><p className="success-payment-note">No payment has been taken. The Dreams team will confirm the final details with you before payment.</p><Link to="/shop" className="button button-dark">Continue exploring <ArrowRight size={16} /></Link></main>;
+  if (order) {
+    const paymentComplete = order.paymentStatus === 'completed';
+    const paymentFailed = order.paymentStatus === 'failed';
+    return <main id="main" className="checkout-success">
+      <div className="success-icon">{paymentComplete ? <Check size={31} /> : <ShoppingBag size={27} />}</div>
+      <span className="eyebrow">{paymentComplete ? 'PAYMENT CONFIRMED' : paymentFailed ? 'PAYMENT NOT COMPLETED' : 'WAITING FOR M-PESA'}</span>
+      <h1>{paymentComplete ? <>Thank you,<br /><em>payment received.</em></> : paymentFailed ? <>Payment<br /><em>not completed.</em></> : <>Check your<br /><em>phone.</em></>}</h1>
+      <p>{paymentComplete
+        ? `Your M-Pesa payment for order ${order.orderNumber} has been verified.`
+        : paymentFailed
+          ? `Payment for order ${order.orderNumber} was not completed. No order has been marked as paid. You can try placing the order again.`
+          : order.message || `We sent an M-Pesa STK prompt to ${order.phone}. Enter your M-Pesa PIN on your phone. This page will update when the payment is verified.`}</p>
+      {order.transactionReceipt && <p className="success-payment-note">M-Pesa receipt: <strong>{order.transactionReceipt}</strong></p>}
+      {paymentComplete && <p className="success-payment-note">The Dreams team will contact you about delivery arrangements.</p>}
+      {!paymentComplete && !paymentFailed && status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
+      <p className="success-payment-note">Order reference: <strong>{order.orderNumber}</strong></p>
+      <Link to="/shop" className="button button-dark">{paymentFailed ? 'Try another order' : 'Continue exploring'} <ArrowRight size={16} /></Link>
+    </main>;
+  }
   if (!cartItems.length) return <main id="main" className="empty-cart"><span className="eyebrow">YOUR DREAMS BAG</span><div className="empty-bag-icon"><ShoppingBag size={26} /></div><h1>A little room<br />for <em>something good.</em></h1><p>Your bag is waiting for the right fit.</p><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={16} /></Link></main>;
   return <main id="main" className="cart-page section-shell">
     <div className="cart-heading"><span className="eyebrow">YOUR DREAMS BAG</span><h1>A few good things,<br /><em>chosen by you.</em></h1><Link to="/shop" className="cart-back-link"><ArrowLeft size={15} /> Keep shopping</Link></div>
     <div className="cart-layout">
       <section className="cart-items" aria-label="Items in your bag">
-        <div className="cart-section-top"><h2>Your bag <span>{cartCountLabel(cartItems.length)}</span></h2><Link to="/shop">Add another <ArrowRight size={14} /></Link></div>
+        <div className="cart-section-top"><h2>Your bag <span>{cartCountLabel(cartItems.reduce((sum, item) => sum + item.quantity, 0))}</span></h2><Link to="/shop">Add another <ArrowRight size={14} /></Link></div>
         {cartItems.map(({ product, quantity }, index) => <article className="cart-line" key={product.id}>
           <Link to={`/products/${product.slug}`} className="cart-line-image"><img src={product.image} alt={product.alt || product.name} /></Link>
-          <div className="cart-line-info"><span className="eyebrow">SIZE {product.size}</span><h3><Link to={`/products/${product.slug}`}>Dreams Sanitary Panties</Link></h3><span className="cart-unit-price">{money(product.price)} <span>/ pack</span></span><div className="quantity-picker"><button onClick={() => quantity === 1 ? remove(product.id) : setQuantity(product.id, quantity - 1)} aria-label={`Decrease ${product.size} quantity`}><Minus size={14} /></button><span>{quantity}</span><button onClick={() => setQuantity(product.id, quantity + 1)} aria-label={`Increase ${product.size} quantity`}><Plus size={14} /></button></div></div>
+          <div className="cart-line-info"><span className="eyebrow">SIZE {product.size}</span><h3><Link to={`/products/${product.slug}`}>{product.name}</Link></h3><span className="cart-unit-price">{money(product.price)} <span>/ pack</span></span><div className="quantity-picker" aria-label={`${product.size} pack quantity`}><button type="button" onClick={() => setQuantity(product.id, quantity - 1)} disabled={quantity <= 1} aria-label={`Decrease ${product.size} quantity`}><Minus size={14} /></button><span aria-live="polite">{quantity}</span><button type="button" onClick={() => setQuantity(product.id, quantity + 1)} disabled={quantity >= 25} aria-label={`Increase ${product.size} quantity${quantity >= 25 ? ', maximum reached' : ''}`}><Plus size={14} /></button></div><span className="quantity-limit-note">Maximum 25 packs per size</span></div>
           <div className="cart-line-total"><b>{money(product.price * quantity)}</b><button onClick={() => remove(product.id)} aria-label={`Remove ${product.size} from bag`}><X size={16} /><span>Remove</span></button></div>
           <span className="cart-item-index">0{index + 1}</span>
         </article>)}
@@ -533,36 +680,36 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       <aside className="checkout-card">
         <span className="eyebrow">YOUR ORDER</span><h2>Order <em>summary.</em></h2>
         <div className="checkout-total"><span>Subtotal · {cartItems.reduce((sum, item) => sum + item.quantity, 0)} {cartItems.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'pack' : 'packs'}</span><strong>{money(subtotal)}</strong></div>
-        <p className="delivery-estimate">We’ll confirm stock, delivery cost and payment before your order is finalized.</p>
+        <p className="delivery-estimate">M-Pesa will request the product subtotal. Delivery cost, if any, is confirmed separately.</p>
         <button className="button button-dark button-wide checkout-open-button" onClick={() => { setStatus({ kind: '', text: '' }); setCheckoutOpen(true); }}>Continue to checkout <ArrowRight size={17} /></button>
-        <div className="checkout-reassurance"><Check size={15} /><span>No payment is taken at this step.</span></div>
+        <div className="checkout-reassurance"><Check size={15} /><span>Approve payment securely on your phone.</span></div>
       </aside>
     </div>
     {checkoutOpen && <div className="checkout-backdrop" onKeyDown={(event) => { if (event.key === 'Escape' && !busy) { event.stopPropagation(); setCheckoutOpen(false); } }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCheckoutOpen(false); }}>
       <section className="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-dialog-title">
         <div className="checkout-modal-header"><div><span className="eyebrow">ONE LAST STEP</span><h2 id="checkout-dialog-title">Where should we <em>reach you?</em></h2></div><button className="checkout-close" onClick={() => setCheckoutOpen(false)} disabled={busy} aria-label="Close checkout"><X size={20} /></button></div>
-        <p className="checkout-modal-note">Share your contact and delivery details. Dreams will confirm availability, delivery and payment with you.</p>
+        <p className="checkout-modal-note">We’ll send an M-Pesa STK prompt to the phone number you enter. Your order is marked paid only after the payment is verified.</p>
         <div className="modal-order-total"><span>Order subtotal</span><strong>{money(subtotal)}</strong></div>
         <form className="site-form checkout-form" onSubmit={handleSubmit}>
           <label>Full name<input name="name" autoComplete="name" autoFocus required maxLength="120" placeholder="Your name" /></label>
           <div className="form-two-col"><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label><label>Phone number<input name="phone" type="tel" autoComplete="tel" required maxLength="40" placeholder="+254 ..." /></label></div>
           <label>Delivery address<textarea name="deliveryAddress" autoComplete="street-address" rows="2" required minLength="5" maxLength="500" placeholder="Area, town and directions" /></label>
-          <label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using my details for this order request, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>
+          <label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using my details to process this order and payment, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>
           {status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
-          <button className="button button-dark button-wide" disabled={busy}>{busy ? 'Sending request…' : 'Send order request'} <ArrowRight size={16} /></button>
+          <button className="button button-dark button-wide" disabled={busy}>{busy ? 'Sending M-Pesa request…' : 'Pay with M-Pesa'} <ArrowRight size={16} /></button>
         </form>
-        <p className="checkout-terms">This is a request, not a payment or confirmed order.</p>
+        <p className="checkout-terms">Only the server-confirmed M-Pesa result can mark an order as paid.</p>
       </section>
     </div>}
   </main>;
 }
 
 function cartCountLabel(count) {
-  return `${count} ${count === 1 ? 'item' : 'items'}`;
+  return `${count} ${count === 1 ? 'pack' : 'packs'}`;
 }
 
 function NotFound() {
-  usePageMeta('Page not found');
+  usePageMeta('Page not found', 'The page you requested could not be found.', { noindex: true });
   return <main id="main" className="not-found"><span className="eyebrow">A LITTLE OFF TRACK</span><h1>This page took<br />a <em>different turn.</em></h1><p>Let’s get you back to something good.</p><Link to="/" className="button button-dark"><ArrowLeft size={16} /> Back home</Link></main>;
 }
 
@@ -631,6 +778,12 @@ function App() {
   }, []);
 
   const addToCart = (product) => {
+    const existingItem = cart.find((item) => item.id === product.id);
+    if (existingItem?.quantity >= 25) {
+      setToast(`Maximum 25 ${product.size} packs per order`);
+      window.setTimeout(() => setToast(''), 2600);
+      return;
+    }
     setCart((items) => {
       const existing = items.find((item) => item.id === product.id);
       return existing ? items.map((item) => item.id === product.id ? { ...item, quantity: Math.min(item.quantity + 1, 25) } : item) : [...items, { id: product.id, quantity: 1 }];
@@ -643,13 +796,18 @@ function App() {
   const submit = async (path, body) => {
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'Your request could not be sent. Please try again.');
+    if (!response.ok) {
+      const reference = result.orderNumber ? ` Order reference: ${result.orderNumber}.` : '';
+      const error = new Error(`${result.error || 'Your request could not be sent. Please try again.'}${reference}`);
+      error.retryWithNewKey = result.retryWithNewKey === true;
+      throw error;
+    }
     return result;
   };
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  return <><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} />{productState === 'error' && <div className="api-notice" role="status">Live catalogue details are unavailable. This preview can’t confirm stock; order requests need an active server.</div>}<Routes>
-    <Route path="/" element={<Home products={products} onAdd={addToCart} />} />
+  return <><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} />{productState === 'error' && <div className="api-notice" role="status">Live catalogue details are unavailable. This preview can’t confirm stock; checkout needs an active server.</div>}<Routes>
+    <Route path="/" element={<Home products={products} onAdd={addToCart} onSubmit={submit} />} />
     <Route path="/shop" element={<Shop products={products} onAdd={addToCart} />} />
     <Route path="/where-to-buy" element={<WhereToBuy />} />
     <Route path="/products/:slug" element={<ProductDetail products={products} onAdd={addToCart} />} />

@@ -1,0 +1,233 @@
+import { enqueueEmail, getBusinessEmail, notifyEmailWorker } from './email.js';
+import {
+  getMegaPayTransactionStatus, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
+} from './megapay.js';
+
+let pool;
+let processing = false;
+
+function callbackIdentityMatches(callback, payment) {
+  const amount = Number(callback.TransactionAmount);
+  let phone;
+  try {
+    phone = normalizeKenyanPhone(String(callback.Msisdn || ''));
+  } catch {
+    return false;
+  }
+  return callback.TransactionID === payment.transaction_request_id
+    && callback.TransactionReference === payment.reference
+    && Number.isSafeInteger(amount)
+    && amount === payment.amount
+    && phone === payment.phone;
+}
+
+async function finalizePayment(payment, result) {
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
+    const { rows: [current] } = await client.query(
+      `SELECT p.status, p.order_id, p.reference, p.amount, p.transaction_receipt,
+              o.order_number, o.customer_name, o.customer_email, o.customer_phone,
+              o.delivery_address, o.delivery_notes
+       FROM payments p
+       JOIN orders o ON o.id = p.order_id
+       WHERE p.id = $1
+       FOR UPDATE OF p, o`,
+      [payment.id],
+    );
+    if (!current || current.status !== 'pending') {
+      await client.query(
+        `UPDATE payments SET callback_payload = NULL, callback_locked_at = NULL
+         WHERE id = $1`,
+        [payment.id],
+      );
+      await client.query('COMMIT');
+      transactionStarted = false;
+      return false;
+    }
+
+    await client.query(
+      `UPDATE payments
+       SET status = $2, transaction_id = $3, transaction_receipt = $4,
+           failure_reason = $5, callback_payload = NULL, callback_locked_at = NULL,
+           last_callback_error = '', completed_at = CASE WHEN $2 = 'completed' THEN NOW() ELSE NULL END
+       WHERE id = $1`,
+      [
+        payment.id,
+        result.status,
+        result.transactionId || null,
+        result.receipt || null,
+        result.reason || '',
+      ],
+    );
+    await client.query(
+      'UPDATE orders SET status = $2 WHERE id = $1',
+      [current.order_id, result.status === 'completed' ? 'paid' : 'payment_failed'],
+    );
+
+    if (result.status === 'completed') {
+      const { rows: items } = await client.query(
+        `SELECT product_name, product_size, quantity, unit_price, line_total
+         FROM order_items WHERE order_id = $1 ORDER BY product_size`,
+        [current.order_id],
+      );
+      const lines = items.map((item) =>
+        `${item.product_name} (${item.product_size}) x ${item.quantity}: KSh ${Number(item.line_total).toLocaleString('en-KE')}`);
+      const summary = [
+        `Order ${current.order_number}`,
+        ...lines,
+        `Subtotal paid: KSh ${Number(current.amount).toLocaleString('en-KE')}`,
+        `M-Pesa receipt: ${result.receipt}`,
+      ].join('\n');
+      await enqueueEmail(client, {
+        to: getBusinessEmail(),
+        replyTo: current.customer_email,
+        subject: `Paid order ${current.order_number} via M-Pesa`,
+        text: [
+          'An order payment has been verified by MegaPay.',
+          '',
+          summary,
+          '',
+          `Customer: ${current.customer_name}`,
+          `Email: ${current.customer_email}`,
+          `Phone: ${current.customer_phone}`,
+          `Delivery address: ${current.delivery_address}`,
+          `Delivery notes: ${current.delivery_notes || 'None'}`,
+        ].join('\n'),
+      });
+      await enqueueEmail(client, {
+        to: current.customer_email,
+        subject: `M-Pesa payment confirmed for order ${current.order_number}`,
+        text: [
+          `Hello ${current.customer_name},`,
+          '',
+          'Your M-Pesa payment has been verified and your order is now marked as paid.',
+          '',
+          summary,
+          '',
+          'The Dreams team will contact you about delivery arrangements.',
+          '',
+          'Dreams Sanitary Panties',
+        ].join('\n'),
+      });
+    }
+
+    await client.query('COMMIT');
+    transactionStarted = false;
+    if (result.status === 'completed') notifyEmailWorker();
+    return true;
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Payment rollback failed:', rollbackError.message);
+      }
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function retryCallback(payment, error) {
+  const attempts = payment.callback_attempts + 1;
+  const delaySeconds = Math.min(3600, 15 * (2 ** Math.min(attempts - 1, 8)));
+  const message = error instanceof Error ? error.message : 'Unknown payment verification error.';
+  await pool.query(
+    `UPDATE payments
+     SET callback_attempts = $2, callback_retry_at = NOW() + ($3 * INTERVAL '1 second'),
+         callback_locked_at = NULL, last_callback_error = $4
+     WHERE id = $1 AND status = 'pending'`,
+    [payment.id, attempts, delaySeconds, message.slice(0, 1000)],
+  );
+  console.error(`MegaPay callback verification failed for payment ${payment.id}; retrying: ${message}`);
+}
+
+async function processCallback(payment) {
+  const callback = payment.callback_payload;
+  if (!callbackIdentityMatches(callback, payment)) {
+    await pool.query(
+      `UPDATE payments SET callback_payload = NULL, callback_locked_at = NULL,
+                           last_callback_error = 'Callback did not match the stored payment request.'
+       WHERE id = $1 AND status = 'pending'`,
+      [payment.id],
+    );
+    console.error(`Ignored MegaPay callback with mismatched details for payment ${payment.id}.`);
+    return;
+  }
+
+  const callbackCode = Number(callback.ResponseCode);
+  if (!Number.isInteger(callbackCode)) {
+    await retryCallback(payment, new Error('MegaPay callback had an invalid response code.'));
+    return;
+  }
+  if (callbackCode !== 0) {
+    await finalizePayment(payment, {
+      status: 'failed',
+      transactionId: callback.TransactionID,
+      reason: String(callback.ResponseDescription || 'M-Pesa payment was not completed.').slice(0, 500),
+    });
+    return;
+  }
+
+  try {
+    const providerStatus = await getMegaPayTransactionStatus(payment.transaction_request_id);
+    const result = verifyMegaPayTransactionStatus(providerStatus, payment);
+    if (!result) {
+      throw new Error('MegaPay is still processing the payment.');
+    }
+    await finalizePayment(payment, result);
+  } catch (error) {
+    await retryCallback(payment, error);
+  }
+}
+
+async function processPaymentCallbacks() {
+  if (processing) return;
+  processing = true;
+  try {
+    const { rows } = await pool.query(
+      `WITH queued AS (
+         SELECT id
+         FROM payments
+         WHERE status = 'pending' AND callback_payload IS NOT NULL
+           AND callback_retry_at <= NOW()
+           AND (callback_locked_at IS NULL OR callback_locked_at < NOW() - INTERVAL '5 minutes')
+         ORDER BY callback_retry_at, id
+         FOR UPDATE SKIP LOCKED
+         LIMIT 10
+       )
+       UPDATE payments AS payment
+       SET callback_locked_at = NOW()
+       FROM queued
+       WHERE payment.id = queued.id
+       RETURNING payment.id, payment.reference, payment.transaction_request_id,
+                 payment.phone, payment.amount, payment.status, payment.callback_payload,
+                 payment.callback_attempts`,
+    );
+    for (const payment of rows) {
+      try {
+        await processCallback(payment);
+      } catch (error) {
+        await retryCallback(payment, error);
+      }
+    }
+  } catch (error) {
+    console.error('MegaPay callback queue processing failed:', error instanceof Error ? error.message : error);
+  } finally {
+    processing = false;
+  }
+}
+
+export function startPaymentWorker(databasePool) {
+  pool = databasePool;
+  setInterval(() => { void processPaymentCallbacks(); }, 5_000);
+  void processPaymentCallbacks();
+}
+
+export function notifyPaymentWorker() {
+  void processPaymentCallbacks();
+}

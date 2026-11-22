@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  initiateMegaPayStk, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
+} from '../src/megapay.js';
+
+test('normalizes common Kenyan mobile number formats', () => {
+  assert.equal(normalizeKenyanPhone('0712 345 678'), '254712345678');
+  assert.equal(normalizeKenyanPhone('+254 112 345 678'), '254112345678');
+  assert.equal(normalizeKenyanPhone('712345678'), '254712345678');
+  assert.throws(() => normalizeKenyanPhone('+14155550123'), /Kenyan mobile number/);
+});
+
+test('only accepts a completed payment whose provider details match the order', () => {
+  const payment = {
+    transaction_request_id: 'SOFTPID123',
+    reference: 'DR-ORDER-1',
+    amount: 750,
+    phone: '254712345678',
+  };
+  const status = {
+    ResultCode: '200',
+    TransactionStatus: 'Completed',
+    TransactionCode: '0',
+    TransactionID: 'SOFTPID123',
+    TransactionReference: 'DR-ORDER-1',
+    TransactionAmount: '750',
+    TransactionReceipt: 'QWE123ASD',
+    Msisdn: '254712345678',
+  };
+
+  assert.deepEqual(verifyMegaPayTransactionStatus(status, payment), {
+    status: 'completed',
+    transactionId: 'SOFTPID123',
+    receipt: 'QWE123ASD',
+  });
+  assert.throws(
+    () => verifyMegaPayTransactionStatus({ ...status, TransactionAmount: '1' }, payment),
+    /could not be verified/,
+  );
+  assert.throws(
+    () => verifyMegaPayTransactionStatus({ ...status, TransactionID: 'OTHER' }, payment),
+    /could not be verified/,
+  );
+  assert.throws(
+    () => verifyMegaPayTransactionStatus({ ...status, Msisdn: '254112345678' }, payment),
+    /could not be verified/,
+  );
+  assert.equal(
+    verifyMegaPayTransactionStatus({ ...status, TransactionStatus: 'Pending' }, payment),
+    null,
+  );
+});
+
+test('sends STK requests to MegaPay from the server with the required fields', async () => {
+  const previous = {
+    key: process.env.MEGAPAY_API_KEY,
+    email: process.env.MEGAPAY_EMAIL,
+    fetch: globalThis.fetch,
+  };
+  process.env.MEGAPAY_API_KEY = 'test-key-not-a-real-credential';
+  process.env.MEGAPAY_EMAIL = 'merchant@example.test';
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, 'https://megapay.co.ke/backend/v1/initiatestk');
+    assert.equal(options.method, 'POST');
+    assert.deepEqual(JSON.parse(options.body), {
+      api_key: 'test-key-not-a-real-credential',
+      email: 'merchant@example.test',
+      amount: '750',
+      msisdn: '254712345678',
+      reference: 'DR-ORDER-1',
+    });
+    return { ok: true, json: async () => ({ success: '200', transaction_request_id: 'SOFTPID123' }) };
+  };
+  try {
+    assert.equal(await initiateMegaPayStk({
+      amount: 750,
+      phone: '254712345678',
+      reference: 'DR-ORDER-1',
+    }), 'SOFTPID123');
+  } finally {
+    if (previous.key === undefined) delete process.env.MEGAPAY_API_KEY;
+    else process.env.MEGAPAY_API_KEY = previous.key;
+    if (previous.email === undefined) delete process.env.MEGAPAY_EMAIL;
+    else process.env.MEGAPAY_EMAIL = previous.email;
+    globalThis.fetch = previous.fetch;
+  }
+});

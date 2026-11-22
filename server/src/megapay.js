@@ -1,0 +1,114 @@
+const apiBaseUrl = 'https://megapay.co.ke/backend/v1';
+
+export class MegaPayRequestError extends Error {
+  constructor(message, { uncertain = false } = {}) {
+    super(message);
+    this.uncertain = uncertain;
+  }
+}
+
+export function assertMegaPayConfiguration() {
+  const missing = ['MEGAPAY_API_KEY', 'MEGAPAY_EMAIL']
+    .filter((name) => !process.env[name]?.trim());
+  if (missing.length) {
+    throw new Error(`MegaPay is not configured. Set: ${missing.join(', ')}.`);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.MEGAPAY_EMAIL.trim())) {
+    throw new Error('MEGAPAY_EMAIL must be a valid email address.');
+  }
+}
+
+export function normalizeKenyanPhone(value) {
+  if (typeof value !== 'string') throw new Error('Enter a valid Kenyan mobile number.');
+  const raw = value.trim().replace(/[\s()-]/g, '').replace(/^\+/, '');
+  if (/^0[17]\d{8}$/.test(raw)) return `254${raw.slice(1)}`;
+  if (/^254[17]\d{8}$/.test(raw)) return raw;
+  if (/^[17]\d{8}$/.test(raw)) return `254${raw}`;
+  throw new Error('Enter a valid Kenyan mobile number, such as 0712345678.');
+}
+
+async function postMegaPay(path, payload) {
+  let response;
+  try {
+    response = await fetch(`${apiBaseUrl}/${path}`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: process.env.MEGAPAY_API_KEY.trim(),
+        email: process.env.MEGAPAY_EMAIL.trim(),
+        ...payload,
+      }),
+      signal: AbortSignal.timeout(path === 'initiatestk' ? 20_000 : 7_000),
+    });
+  } catch (error) {
+    throw new MegaPayRequestError(
+      `Could not connect to MegaPay: ${error instanceof Error ? error.message : 'network error'}`,
+      { uncertain: true },
+    );
+  }
+  if (!response.ok) {
+    throw new MegaPayRequestError(`MegaPay returned HTTP ${response.status}.`, { uncertain: response.status >= 500 });
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new MegaPayRequestError('MegaPay returned an invalid response.', { uncertain: true });
+  }
+}
+
+export async function initiateMegaPayStk({ amount, phone, reference }) {
+  const result = await postMegaPay('initiatestk', {
+    amount: String(amount),
+    msisdn: phone,
+    reference,
+  });
+  const requestId = result?.transaction_request_id;
+  if (String(result?.success) !== '200') {
+    throw new MegaPayRequestError('MegaPay did not accept the M-Pesa payment request.');
+  }
+  if (typeof requestId !== 'string' || !requestId.trim()) {
+    throw new MegaPayRequestError('MegaPay did not return a transaction reference.', { uncertain: true });
+  }
+  return requestId.trim();
+}
+
+export function getMegaPayTransactionStatus(transactionRequestId) {
+  return postMegaPay('transactionstatus', { transaction_request_id: transactionRequestId });
+}
+
+export function verifyMegaPayTransactionStatus(status, payment) {
+  const amount = Number(status?.TransactionAmount);
+  let phone;
+  try {
+    phone = normalizeKenyanPhone(String(status?.Msisdn || ''));
+  } catch {
+    throw new Error('MegaPay transaction phone number did not match the order.');
+  }
+  if (String(status?.ResultCode) !== '200'
+    || status?.TransactionID !== payment.transaction_request_id
+    || status?.TransactionReference !== payment.reference
+    || !Number.isSafeInteger(amount)
+    || amount !== payment.amount
+    || phone !== payment.phone) {
+    throw new Error('MegaPay transaction details could not be verified.');
+  }
+
+  const transactionStatus = String(status.TransactionStatus || '').toLowerCase();
+  if (transactionStatus === 'completed' && String(status.TransactionCode) === '0') {
+    if (typeof status.TransactionReceipt !== 'string' || !status.TransactionReceipt.trim()) {
+      throw new Error('MegaPay has not returned a payment receipt yet.');
+    }
+    return {
+      status: 'completed',
+      transactionId: status.TransactionID,
+      receipt: status.TransactionReceipt.trim(),
+    };
+  }
+  if (['failed', 'cancelled', 'canceled', 'cancelled by user', 'expired', 'declined'].includes(transactionStatus)) {
+    return {
+      status: 'failed',
+      reason: String(status.ResultDesc || status.TransactionStatus).slice(0, 500),
+    };
+  }
+  return null;
+}

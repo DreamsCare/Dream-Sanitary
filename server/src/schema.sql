@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE TABLE IF NOT EXISTS orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_number TEXT NOT NULL UNIQUE,
+  checkout_key TEXT,
   customer_name TEXT NOT NULL,
   customer_email TEXT NOT NULL,
   customer_phone TEXT NOT NULL,
@@ -29,6 +30,11 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS checkout_key TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS orders_checkout_key_idx
+  ON orders (checkout_key) WHERE checkout_key IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS order_items (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -38,6 +44,26 @@ CREATE TABLE IF NOT EXISTS order_items (
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 25),
   unit_price INTEGER NOT NULL CHECK (unit_price > 0),
   line_total INTEGER NOT NULL CHECK (line_total > 0)
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+  reference TEXT NOT NULL UNIQUE,
+  transaction_request_id TEXT UNIQUE,
+  phone TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'failed')),
+  transaction_id TEXT UNIQUE,
+  transaction_receipt TEXT,
+  callback_payload JSONB,
+  callback_attempts INTEGER NOT NULL DEFAULT 0,
+  callback_retry_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  callback_locked_at TIMESTAMPTZ,
+  last_callback_error TEXT NOT NULL DEFAULT '',
+  failure_reason TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS inquiries (
@@ -51,5 +77,28 @@ CREATE TABLE IF NOT EXISTS inquiries (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
+  email TEXT PRIMARY KEY,
+  privacy_consent BOOLEAN NOT NULL DEFAULT FALSE,
+  subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS email_outbox (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  recipient TEXT NOT NULL,
+  reply_to TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  locked_at TIMESTAMPTZ,
+  last_error TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC);
 CREATE INDEX IF NOT EXISTS inquiries_created_at_idx ON inquiries (created_at DESC);
+CREATE INDEX IF NOT EXISTS payments_callback_pending_idx ON payments (callback_retry_at, id)
+  WHERE status = 'pending' AND callback_payload IS NOT NULL;
+CREATE INDEX IF NOT EXISTS email_outbox_pending_idx ON email_outbox (next_attempt_at, id)
+  WHERE locked_at IS NULL;
