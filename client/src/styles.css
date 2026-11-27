@@ -49,7 +49,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .cart-button i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--berry); color: white; font-style: normal; font-size: 11px; animation: bag-pop .22s ease-out; }
 .menu-toggle { display: none; border: 0; background: transparent; padding: 5px; }
 .nav-mobile-cta { display: none; }
-.api-notice { padding: 11px 24px; text-align: center; color: #674122; background: #f6e8cb; font-size: 13px; }
 
 .hero { position: relative; min-height: 610px; display: grid; grid-template-columns: 1fr 1.03fr; background: #eee3df; overflow: hidden; }
 .hero-copy { position: relative; z-index: 1; align-self: center; padding: 66px 7vw 70px var(--page-gutter); }

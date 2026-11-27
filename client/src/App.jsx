@@ -764,8 +764,7 @@ function NotFound() {
 }
 
 function App() {
-  const [products, setProducts] = useState(initialProducts);
-  const [productState, setProductState] = useState('loading');
+  const products = initialProducts;
   const [cart, setCart] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('dreams-cart') || '[]');
@@ -805,28 +804,6 @@ function App() {
     return () => observer.disconnect();
   }, [location.pathname]);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/products')
-      .then(async (response) => {
-        if (!response.ok) throw new Error('We could not load the product collection. Please try again in a moment.');
-        return response.json();
-      })
-      .then((data) => {
-        if (active) {
-          setProducts(data);
-          setProductState('ready');
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setProducts(initialProducts);
-          setProductState('error');
-        }
-      });
-    return () => { active = false; };
-  }, []);
-
   const addToCart = (product) => {
     const existingItem = cart.find((item) => item.id === product.id);
     if (existingItem?.quantity >= 25) {
@@ -856,7 +833,7 @@ function App() {
   };
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  return <><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} />{productState === 'error' && <div className="api-notice" role="status">Live catalogue details are unavailable. This preview can’t confirm stock; checkout needs an active server.</div>}<Routes>
+  return <><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} /><Routes>
     <Route path="/" element={<Home products={products} onAdd={addToCart} onSubmit={submit} />} />
     <Route path="/shop" element={<Shop products={products} onAdd={addToCart} />} />
     <Route path="/where-to-buy" element={<WhereToBuy />} />
