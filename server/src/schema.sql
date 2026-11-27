@@ -23,14 +23,34 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_email TEXT NOT NULL,
   customer_phone TEXT NOT NULL,
   delivery_address TEXT NOT NULL,
+  delivery_zone TEXT,
+  delivery_county TEXT,
+  delivery_town TEXT,
+  delivery_area TEXT,
+  delivery_landmark TEXT,
+  recipient_name TEXT,
+  recipient_phone TEXT,
   delivery_notes TEXT NOT NULL DEFAULT '',
   subtotal INTEGER NOT NULL CHECK (subtotal > 0),
+  delivery_fee INTEGER NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0),
+  total INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0),
   status TEXT NOT NULL DEFAULT 'awaiting_confirmation',
   privacy_consent BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS checkout_key TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_zone TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_county TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_town TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_area TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_landmark TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_name TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_phone TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_fee INTEGER NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS total INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0);
+
+UPDATE orders SET total = subtotal + delivery_fee WHERE total = 0;
 
 CREATE UNIQUE INDEX IF NOT EXISTS orders_checkout_key_idx
   ON orders (checkout_key) WHERE checkout_key IS NOT NULL;

@@ -15,6 +15,12 @@ const productPreviewImages = {
   'M/L': '/Products_Images/M_L.png',
   'L/XL': '/Products_Images/L_XL.png',
 };
+const deliveryOptions = [
+  { value: 'nairobi-cbd', label: 'Nairobi CBD', fee: 0, areas: 'Nairobi CBD' },
+  { value: 'nairobi-other', label: 'Other Nairobi', fee: 300, areas: 'Westlands, Dagoretti, Lang’ata, Embakasi, Kasarani, Starehe, Makadara, Kamukunji, Njiru and Kibra' },
+  { value: 'nairobi-metro', label: 'Nairobi Metropolitan', fee: 350, areas: 'Kiambu: Ruiru, Kikuyu, Thika, Limuru, Juja, Kiambu town, Karuri, Ruaka, Kahawa and Githunguri. Kajiado: Ngong, Kitengela, Ongata Rongai, Kiserian, Kajiado town and Bissil. Machakos: Athi River, Mlolongo, Syokimau, Machakos town and Kangundo-Tala. Murang’a: Kenol, Kabati, Kandara and Gatanga.' },
+  { value: 'rest-of-kenya', label: 'Other parts of Kenya', fee: 400, areas: 'All other counties' },
+];
 const checkoutKeyStorage = 'dreams-checkout-key';
 
 function createCheckoutKey() {
@@ -575,8 +581,13 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
   const [order, setOrder] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutKey, setCheckoutKey] = useState(getCheckoutKey);
+  const [deliveryZone, setDeliveryZone] = useState('');
+  const [alternateRecipient, setAlternateRecipient] = useState(false);
   const cartItems = useMemo(() => cart.map((item) => ({ ...item, product: products.find((product) => product.id === item.id) })).filter((item) => item.product), [cart, products]);
   const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const selectedDeliveryOption = deliveryOptions.find((option) => option.value === deliveryZone);
+  const deliveryFee = selectedDeliveryOption?.fee;
+  const total = deliveryFee === undefined ? null : subtotal + deliveryFee;
   usePageMeta('Your shopping bag', 'Review the Dreams sanitary panty packs in your bag before placing an order.', { noindex: true });
   useEffect(() => {
     if (!checkoutOpen) return undefined;
@@ -628,8 +639,14 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       const result = await onSubmit('/api/orders', {
         checkoutKey,
         customer: { name: data.name, email: data.email, phone: data.phone },
-        deliveryAddress: data.deliveryAddress,
+        deliveryZone: data.deliveryZone,
+        deliveryCounty: data.deliveryCounty,
+        deliveryTown: data.deliveryTown,
+        deliveryArea: data.deliveryArea,
+        deliveryLandmark: data.deliveryLandmark,
         deliveryNotes: data.deliveryNotes,
+        recipientName: alternateRecipient ? data.recipientName : '',
+        recipientPhone: alternateRecipient ? data.recipientPhone : '',
         consent: data.consent === 'on',
         items: cartItems.map(({ product, quantity }) => ({ productId: product.id, quantity })),
       });
@@ -658,7 +675,12 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
           ? `Payment for order ${order.orderNumber} was not completed. No order has been marked as paid. You can try placing the order again.`
           : order.message || `We sent an M-Pesa STK prompt to ${order.phone}. Enter your M-Pesa PIN on your phone. This page will update when the payment is verified.`}</p>
       {order.transactionReceipt && <p className="success-payment-note">M-Pesa receipt: <strong>{order.transactionReceipt}</strong></p>}
-      {paymentComplete && <p className="success-payment-note">The Dreams team will contact you about delivery arrangements.</p>}
+      {order.subtotal !== undefined && <div className="checkout-receipt-summary">
+        <p><span>Products subtotal</span><strong>{money(order.subtotal)}</strong></p>
+        <p><span>Delivery</span><strong>{order.deliveryFee ? money(order.deliveryFee) : 'Free'}</strong></p>
+        <p className="receipt-total"><span>Total</span><strong>{money(order.total)}</strong></p>
+      </div>}
+      {paymentComplete && <p className="success-payment-note">Expected delivery: 1–2 business days.</p>}
       {!paymentComplete && !paymentFailed && status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
       <p className="success-payment-note">Order reference: <strong>{order.orderNumber}</strong></p>
       <Link to="/shop" className="button button-dark">{paymentFailed ? 'Try another order' : 'Continue exploring'} <ArrowRight size={16} /></Link>
@@ -680,7 +702,7 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       <aside className="checkout-card">
         <span className="eyebrow">YOUR ORDER</span><h2>Order <em>summary.</em></h2>
         <div className="checkout-total"><span>Subtotal · {cartItems.reduce((sum, item) => sum + item.quantity, 0)} {cartItems.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'pack' : 'packs'}</span><strong>{money(subtotal)}</strong></div>
-        <p className="delivery-estimate">M-Pesa will request the product subtotal. Delivery cost, if any, is confirmed separately.</p>
+        <p className="delivery-estimate">Choose your delivery zone at checkout to see the delivery fee and full total before paying.</p>
         <button className="button button-dark button-wide checkout-open-button" onClick={() => { setStatus({ kind: '', text: '' }); setCheckoutOpen(true); }}>Continue to checkout <ArrowRight size={17} /></button>
         <div className="checkout-reassurance"><Check size={15} /><span>Approve payment securely on your phone.</span></div>
       </aside>
@@ -688,15 +710,43 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
     {checkoutOpen && <div className="checkout-backdrop" onKeyDown={(event) => { if (event.key === 'Escape' && !busy) { event.stopPropagation(); setCheckoutOpen(false); } }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCheckoutOpen(false); }}>
       <section className="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-dialog-title">
         <div className="checkout-modal-header"><div><span className="eyebrow">ONE LAST STEP</span><h2 id="checkout-dialog-title">Where should we <em>reach you?</em></h2></div><button className="checkout-close" onClick={() => setCheckoutOpen(false)} disabled={busy} aria-label="Close checkout"><X size={20} /></button></div>
-        <p className="checkout-modal-note">We’ll send an M-Pesa STK prompt to the phone number you enter. Your order is marked paid only after the payment is verified.</p>
-        <div className="modal-order-total"><span>Order subtotal</span><strong>{money(subtotal)}</strong></div>
+        <p className="checkout-modal-note">Review your items and delivery charge below. M-Pesa will request the full total; payment is confirmed only after verification. Delivery takes 1–2 business days.</p>
+        <div className="checkout-order-lines" aria-label="Items in your order">
+          {cartItems.map(({ product, quantity }) => <div className="checkout-order-line" key={product.id}>
+            <span>{product.name} · {product.size} × {quantity} <small>{money(product.price)} each</small></span>
+            <strong>{money(product.price * quantity)}</strong>
+          </div>)}
+        </div>
+        <div className="checkout-receipt-summary">
+          <p><span>Products subtotal</span><strong>{money(subtotal)}</strong></p>
+          <p><span>Delivery {selectedDeliveryOption ? `· ${selectedDeliveryOption.label}` : ''}</span><strong>{deliveryFee === undefined ? 'Choose zone' : deliveryFee ? money(deliveryFee) : 'Free'}</strong></p>
+          <p className="receipt-total"><span>Total due</span><strong>{total === null ? 'Choose delivery zone' : money(total)}</strong></p>
+        </div>
         <form className="site-form checkout-form" onSubmit={handleSubmit}>
           <label>Full name<input name="name" autoComplete="name" autoFocus required maxLength="120" placeholder="Your name" /></label>
           <div className="form-two-col"><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label><label>Phone number<input name="phone" type="tel" autoComplete="tel" required maxLength="40" placeholder="+254 ..." /></label></div>
-          <label>Delivery address<textarea name="deliveryAddress" autoComplete="street-address" rows="2" required minLength="5" maxLength="500" placeholder="Area, town and directions" /></label>
+          <label>Delivery zone<select name="deliveryZone" required value={deliveryZone} onChange={(event) => setDeliveryZone(event.target.value)}>
+            <option value="" disabled>Select your delivery zone</option>
+            {deliveryOptions.map((option) => <option value={option.value} key={option.value}>{option.label} · {option.fee ? money(option.fee) : 'Free'}</option>)}
+          </select></label>
+          {selectedDeliveryOption && <p className="checkout-zone-help">{selectedDeliveryOption.areas}</p>}
+          <div className="form-two-col">
+            <label>County<input name="deliveryCounty" autoComplete="address-level1" required maxLength="120" placeholder="County" /></label>
+            <label>Town<input name="deliveryTown" autoComplete="address-level2" required maxLength="120" placeholder="Town or city" /></label>
+          </div>
+          <div className="form-two-col">
+            <label>Estate or area<input name="deliveryArea" required maxLength="160" placeholder="Estate or neighbourhood" /></label>
+            <label>Landmark or street<input name="deliveryLandmark" required maxLength="200" placeholder="Street, building or landmark" /></label>
+          </div>
+          <label>Delivery instructions <span>(optional)</span><textarea name="deliveryNotes" rows="2" maxLength="500" placeholder="Gate, floor, or other helpful directions" /></label>
+          <label className="consent-label"><input type="checkbox" checked={alternateRecipient} onChange={(event) => setAlternateRecipient(event.target.checked)} /><span>Someone else will receive this order</span></label>
+          {alternateRecipient && <div className="form-two-col">
+            <label>Recipient name<input name="recipientName" required maxLength="120" placeholder="Recipient’s full name" /></label>
+            <label>Recipient phone<input name="recipientPhone" type="tel" required maxLength="40" placeholder="+254 ..." /></label>
+          </div>}
           <label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using my details to process this order and payment, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>
           {status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
-          <button className="button button-dark button-wide" disabled={busy}>{busy ? 'Sending M-Pesa request…' : 'Pay with M-Pesa'} <ArrowRight size={16} /></button>
+          <button className="button button-dark button-wide" disabled={busy || total === null}>{busy ? 'Sending M-Pesa request…' : `Pay ${total === null ? 'with M-Pesa' : `${money(total)} with M-Pesa`}`} <ArrowRight size={16} /></button>
         </form>
         <p className="checkout-terms">Only the server-confirmed M-Pesa result can mark an order as paid.</p>
       </section>

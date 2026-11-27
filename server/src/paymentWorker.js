@@ -1,4 +1,6 @@
 import { enqueueEmail, getBusinessEmail, notifyEmailWorker } from './email.js';
+import { deliveryZones } from './delivery.js';
+import { enqueuePaymentFailureEmail, formatDeliveryDetails, formatOrderSummary } from './orderEmails.js';
 import {
   getMegaPayTransactionStatus, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
 } from './megapay.js';
@@ -30,7 +32,9 @@ async function finalizePayment(payment, result) {
     const { rows: [current] } = await client.query(
       `SELECT p.status, p.order_id, p.reference, p.amount, p.transaction_receipt,
               o.order_number, o.customer_name, o.customer_email, o.customer_phone,
-              o.delivery_address, o.delivery_notes
+              o.delivery_zone, o.delivery_county, o.delivery_town,
+              o.delivery_area, o.delivery_landmark, o.recipient_name, o.recipient_phone,
+              o.delivery_notes, o.subtotal, o.delivery_fee, o.total
        FROM payments p
        JOIN orders o ON o.id = p.order_id
        WHERE p.id = $1
@@ -67,20 +71,42 @@ async function finalizePayment(payment, result) {
       [current.order_id, result.status === 'completed' ? 'paid' : 'payment_failed'],
     );
 
+    const { rows: items } = await client.query(
+      `SELECT product_name AS name, product_size AS size, quantity,
+              unit_price AS "unitPrice", line_total AS "lineTotal"
+       FROM order_items WHERE order_id = $1 ORDER BY product_size`,
+      [current.order_id],
+    );
+    const orderDetails = {
+      orderNumber: current.order_number,
+      name: current.customer_name,
+      customerEmail: current.customer_email,
+      phone: current.customer_phone,
+      deliveryZoneLabel: deliveryZones[current.delivery_zone]?.label || 'Delivery zone not recorded',
+      deliveryCounty: current.delivery_county || 'Not recorded',
+      deliveryTown: current.delivery_town || 'Not recorded',
+      deliveryArea: current.delivery_area || 'Not recorded',
+      deliveryLandmark: current.delivery_landmark || 'Not recorded',
+      recipientName: current.recipient_name || current.customer_name,
+      recipientPhone: current.recipient_phone || current.customer_phone,
+      deliveryNotes: current.delivery_notes,
+      subtotal: Number(current.subtotal),
+      deliveryFee: Number(current.delivery_fee),
+      total: Number(current.total),
+      products: items.map((item) => ({
+        ...item,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unitPrice),
+        lineTotal: Number(item.lineTotal),
+      })),
+    };
+    const summary = [
+      formatOrderSummary(orderDetails),
+      `Payment status: ${result.status === 'completed' ? 'Paid' : 'Failed'}`,
+      ...(result.receipt ? [`M-Pesa receipt: ${result.receipt}`] : []),
+    ].join('\n');
+
     if (result.status === 'completed') {
-      const { rows: items } = await client.query(
-        `SELECT product_name, product_size, quantity, unit_price, line_total
-         FROM order_items WHERE order_id = $1 ORDER BY product_size`,
-        [current.order_id],
-      );
-      const lines = items.map((item) =>
-        `${item.product_name} (${item.product_size}) x ${item.quantity}: KSh ${Number(item.line_total).toLocaleString('en-KE')}`);
-      const summary = [
-        `Order ${current.order_number}`,
-        ...lines,
-        `Subtotal paid: KSh ${Number(current.amount).toLocaleString('en-KE')}`,
-        `M-Pesa receipt: ${result.receipt}`,
-      ].join('\n');
       await enqueueEmail(client, {
         to: getBusinessEmail(),
         replyTo: current.customer_email,
@@ -93,8 +119,7 @@ async function finalizePayment(payment, result) {
           `Customer: ${current.customer_name}`,
           `Email: ${current.customer_email}`,
           `Phone: ${current.customer_phone}`,
-          `Delivery address: ${current.delivery_address}`,
-          `Delivery notes: ${current.delivery_notes || 'None'}`,
+          ...formatDeliveryDetails(orderDetails).split('\n'),
         ].join('\n'),
       });
       await enqueueEmail(client, {
@@ -107,16 +132,22 @@ async function finalizePayment(payment, result) {
           '',
           summary,
           '',
-          'The Dreams team will contact you about delivery arrangements.',
+          ...formatDeliveryDetails(orderDetails).split('\n'),
           '',
           'Dreams Sanitary Panties',
         ].join('\n'),
       });
+    } else {
+      await enqueuePaymentFailureEmail(
+        client,
+        orderDetails,
+        result.reason || 'M-Pesa payment was not completed.',
+      );
     }
 
     await client.query('COMMIT');
     transactionStarted = false;
-    if (result.status === 'completed') notifyEmailWorker();
+    notifyEmailWorker();
     return true;
   } catch (error) {
     if (transactionStarted) {

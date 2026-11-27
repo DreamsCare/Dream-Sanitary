@@ -16,7 +16,7 @@ Using a PostgreSQL role permitted to create databases, create a local database, 
 createdb dreams_sanitary
 ```
 
-Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to your PostgreSQL connection string. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS` with credentials from your email provider. Set `EMAIL_TO` to the inbox that should receive contact, order and newsletter notifications. `EMAIL_FROM` must be an address your provider allows you to send from; if omitted, the SMTP username is used. Add your MegaPay credentials as `MEGAPAY_API_KEY` and `MEGAPAY_EMAIL`; keep both in `server/.env`, never in frontend code or source control. The API initializes its tables and inserts/updates the three catalogue entries when it starts.
+Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to your PostgreSQL connection string. For Gmail, use `SMTP_HOST=smtp.gmail.com`, port `587`, `SMTP_SECURE=false` and `SMTP_REQUIRE_TLS=true` (STARTTLS). Set `SMTP_USER` to the sending mailbox and `SMTP_PASS` to a Google App Password; never use your regular Gmail password. Set `EMAIL_FROM_NAME`, `EMAIL_FROM` and `EMAIL_TO` to the approved sender name, sender address and notification inbox. Add your MegaPay credentials as `MEGAPAY_API_KEY` and `MEGAPAY_EMAIL`; keep credentials in `server/.env`, never in frontend code or source control. The API initializes its tables and inserts/updates the three catalogue entries when it starts.
 
 In your MegaPay account, set the webhook URL to `https://<your-public-api-domain>/api/payments/megapay/callback`. The API must be deployed on a publicly reachable HTTPS domain for MegaPay to send payment results. The server verifies successful callbacks using MegaPay's transaction-status endpoint before marking an order paid.
 
@@ -48,13 +48,13 @@ The Express server serves `client/dist` after the frontend is built. Set `CLIENT
 
 - Responsive React storefront with product details, cart and M-Pesa STK checkout through MegaPay.
 - Express API with product catalogue, contact/wholesale enquiries, MegaPay payment initiation, webhook verification and payment-status endpoints.
-- SMTP email notifications for contact and wholesale enquiries, orders and newsletter subscribers. Payment-related order emails are sent after the STK request and after the provider verifies successful payment.
+- SMTP email notifications for contact and wholesale enquiries, newsletter subscribers, order receipts and payment updates. Customers receive an order summary when checkout is submitted and a payment confirmation only after the provider verifies successful payment. The business inbox receives new orders and failed-payment notices.
 - M-Pesa payments are initiated server-side, and orders are marked paid only after MegaPay's transaction status is verified. Failed/cancelled STK requests do not mark orders paid.
 - PostgreSQL schema for catalogue entries, orders, order items, payments, newsletter subscribers and enquiries.
 - Product imagery supplied in `Dreams Sanitary Images`.
 - Educational journal, FAQ, sizing, product-use, delivery, returns, privacy and terms pages.
 
-Checkout requests M-Pesa payment for the product subtotal using the server-calculated database prices. The application never asks for or stores a customer's M-Pesa PIN. Delivery charges, if any, are confirmed separately.
+Checkout shows product line totals, delivery fee and the full order total before payment. The server calculates the delivery fee from the selected zone and requests M-Pesa payment for the server-calculated product subtotal plus delivery. Delivery fees are free in Nairobi CBD, KSh 300 in other Nairobi areas, KSh 350 in the listed Nairobi Metropolitan areas and KSh 400 elsewhere in Kenya. Expected delivery is 1–2 business days. The application never asks for or stores a customer's M-Pesa PIN.
 
 ## Before publishing
 

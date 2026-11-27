@@ -16,6 +16,13 @@ export function assertEmailConfiguration() {
   if (secureSetting !== undefined && !['true', 'false'].includes(secureSetting)) {
     throw new Error('SMTP_SECURE must be true or false.');
   }
+  const requireTlsSetting = process.env.SMTP_REQUIRE_TLS?.toLowerCase();
+  if (requireTlsSetting !== undefined && !['true', 'false'].includes(requireTlsSetting)) {
+    throw new Error('SMTP_REQUIRE_TLS must be true or false.');
+  }
+  if (port === 587 && secureSetting === 'true') {
+    throw new Error('SMTP_SECURE must be false on port 587; use STARTTLS with SMTP_REQUIRE_TLS=true.');
+  }
   if (missing.length) {
     throw new Error(`Email delivery is not configured. Set: ${missing.join(', ')}.`);
   }
@@ -33,13 +40,18 @@ function getTransporter() {
     const port = Number(process.env.SMTP_PORT || 587);
     const secureSetting = process.env.SMTP_SECURE?.toLowerCase();
     const secure = secureSetting === undefined ? port === 465 : secureSetting === 'true';
+    const requireTlsSetting = process.env.SMTP_REQUIRE_TLS?.toLowerCase();
     if (secureSetting !== undefined && !['true', 'false'].includes(secureSetting)) {
       throw new Error('SMTP_SECURE must be true or false.');
+    }
+    if (requireTlsSetting !== undefined && !['true', 'false'].includes(requireTlsSetting)) {
+      throw new Error('SMTP_REQUIRE_TLS must be true or false.');
     }
     transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port,
       secure,
+      requireTLS: requireTlsSetting === 'true',
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
   }
@@ -78,7 +90,10 @@ async function processEmailQueue() {
     for (const message of rows) {
       try {
         await getTransporter().sendMail({
-          from: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER,
+          from: {
+            name: process.env.EMAIL_FROM_NAME?.trim() || 'Dreams Sanitary Panties',
+            address: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER,
+          },
           to: message.recipient,
           replyTo: message.reply_to || undefined,
           subject: message.subject,

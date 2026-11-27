@@ -8,6 +8,8 @@ import { initializeDatabase, pool } from './db.js';
 import {
   assertEmailConfiguration, enqueueEmail, getBusinessEmail, notifyEmailWorker, startEmailWorker,
 } from './email.js';
+import { resolveDeliveryZone } from './delivery.js';
+import { enqueuePaymentFailureEmail, formatDeliveryDetails, formatOrderSummary } from './orderEmails.js';
 import { notifyPaymentWorker, startPaymentWorker } from './paymentWorker.js';
 import {
   assertMegaPayConfiguration, initiateMegaPayStk, normalizeKenyanPhone,
@@ -169,48 +171,58 @@ app.post('/api/newsletter', async (req, res, next) => {
   }
 });
 
-function orderPaymentSummary(orderDetails) {
-  return [
-    `Order request: ${orderDetails.orderNumber}`,
-    ...orderDetails.products.map((product) =>
-      `${product.name} (${product.size}) x ${product.quantity}: KSh ${product.lineTotal.toLocaleString('en-KE')}`),
-    `Subtotal requested by M-Pesa: KSh ${orderDetails.subtotal.toLocaleString('en-KE')}`,
-  ].join('\n');
-}
-
-async function enqueuePendingPaymentEmails(queryable, orderDetails, { requestUncertain = false } = {}) {
-  const summary = orderPaymentSummary(orderDetails);
+async function enqueueOrderReceivedEmails(
+  queryable,
+  orderDetails,
+  { requestUncertain = false, paymentStatus = 'pending' } = {},
+) {
+  const summary = formatOrderSummary(orderDetails);
+  const deliveryDetails = formatDeliveryDetails(orderDetails);
+  const paymentStatusLabel = requestUncertain
+    ? 'M-Pesa request status uncertain'
+    : paymentStatus === 'completed'
+      ? 'Paid (verified by MegaPay)'
+      : paymentStatus === 'failed'
+        ? 'Failed'
+        : 'M-Pesa payment pending';
   await enqueueEmail(queryable, {
     to: getBusinessEmail(),
     replyTo: orderDetails.customerEmail,
-    subject: `Order ${orderDetails.orderNumber} awaiting M-Pesa payment`,
+    subject: `Order received: ${orderDetails.orderNumber} — ${paymentStatusLabel}`,
     text: [
-      requestUncertain
-        ? 'A new order request has been created, but the MegaPay STK initiation response was not received.'
-        : 'A new order request has been created. M-Pesa payment is pending.',
+      'A new order has been received.',
+      `Payment status: ${paymentStatusLabel}`,
       '',
       summary,
       '',
       `Customer: ${orderDetails.name}`,
       `Email: ${orderDetails.customerEmail}`,
       `Phone: ${orderDetails.phone}`,
-      `Delivery address: ${orderDetails.deliveryAddress}`,
-      `Delivery notes: ${orderDetails.deliveryNotes || 'None'}`,
+      ...deliveryDetails.split('\n'),
     ].join('\n'),
   });
   await enqueueEmail(queryable, {
     to: orderDetails.customerEmail,
-    subject: `M-Pesa payment requested for order ${orderDetails.orderNumber}`,
+    subject: `Order received: ${orderDetails.orderNumber}`,
     text: [
       `Hello ${orderDetails.name},`,
       '',
-      requestUncertain
-        ? `We could not confirm whether an M-Pesa STK prompt was sent to ${orderDetails.phone}. Check your phone and do not submit the order again while we wait for MegaPay's result.`
-        : `We sent an M-Pesa STK prompt to ${orderDetails.phone}. Enter your M-Pesa PIN on your phone to pay for your order.`,
+      'We have received your order.',
+      `Payment status: ${paymentStatusLabel}`,
+      '',
+      paymentStatus === 'completed'
+        ? 'MegaPay has verified your payment.'
+        : paymentStatus === 'failed'
+          ? 'The M-Pesa payment did not complete. Please contact Dreams with your order reference if you need help.'
+          : requestUncertain
+            ? `We could not confirm whether an M-Pesa STK prompt was sent to ${orderDetails.phone}. Check your phone and do not submit the order again while we wait for MegaPay's result.`
+            : `We sent an M-Pesa STK prompt to ${orderDetails.phone}. Enter your M-Pesa PIN on your phone to pay for your order.`,
       '',
       summary,
       '',
-      'Your order will be marked as paid only after MegaPay confirms the transaction. Delivery charges, if any, will be confirmed separately.',
+      ...deliveryDetails.split('\n'),
+      '',
+      'A payment is only considered complete after MegaPay confirms the transaction.',
       '',
       'Dreams Sanitary Panties',
     ].join('\n'),
@@ -236,8 +248,22 @@ app.post('/api/orders', async (req, res, next) => {
       max: 40,
       min: 7,
     }));
-    const deliveryAddress = text(body.deliveryAddress, 'Delivery address', { required: true, max: 500, min: 5 });
+    const deliveryZone = resolveDeliveryZone(body.deliveryZone);
+    const deliveryCounty = text(body.deliveryCounty, 'County', { required: true, max: 120 });
+    const deliveryTown = text(body.deliveryTown, 'Town', { required: true, max: 120 });
+    const deliveryArea = text(body.deliveryArea, 'Estate or area', { required: true, max: 160 });
+    const deliveryLandmark = text(body.deliveryLandmark, 'Landmark or street', { required: true, max: 200 });
     const deliveryNotes = text(body.deliveryNotes, 'Delivery notes', { max: 500 });
+    const alternateRecipientName = text(body.recipientName, 'Recipient name', { max: 120 });
+    const alternateRecipientPhone = text(body.recipientPhone, 'Recipient phone number', { max: 40 });
+    if (Boolean(alternateRecipientName) !== Boolean(alternateRecipientPhone)) {
+      throw new Error('Enter both the alternate recipient name and phone number.');
+    }
+    const recipientName = alternateRecipientName || name;
+    const recipientPhone = alternateRecipientPhone
+      ? normalizeKenyanPhone(alternateRecipientPhone)
+      : phone;
+    const deliveryAddress = [deliveryCounty, deliveryTown, deliveryArea, deliveryLandmark].join(', ');
     if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 10) {
       return res.status(400).json({ error: 'Your bag must contain between 1 and 10 product types.' });
     }
@@ -262,7 +288,8 @@ app.post('/api/orders', async (req, res, next) => {
       [checkoutKey],
     );
     const { rows: [existing] } = await client.query(
-      `SELECT o.order_number AS "orderNumber", o.subtotal, o.customer_phone AS phone,
+      `SELECT o.order_number AS "orderNumber", o.subtotal, o.delivery_fee AS "deliveryFee",
+              o.total, o.customer_phone AS phone,
               p.status AS "paymentStatus", p.transaction_request_id AS "transactionRequestId",
               p.transaction_receipt AS "transactionReceipt"
        FROM orders o
@@ -303,7 +330,9 @@ app.post('/api/orders', async (req, res, next) => {
       return res.status(400).json({ error: 'One or more products are no longer available. Please refresh your bag.' });
     }
     const subtotal = products.reduce((sum, product) => sum + product.price * quantities.get(product.id), 0);
-    if (!Number.isSafeInteger(subtotal) || subtotal <= 0) {
+    const deliveryFee = deliveryZone.fee;
+    const total = subtotal + deliveryFee;
+    if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || !Number.isSafeInteger(total)) {
       await client.query('ROLLBACK');
       transactionStarted = false;
       return res.status(400).json({ error: 'The order total is invalid. Please review your bag.' });
@@ -313,10 +342,17 @@ app.post('/api/orders', async (req, res, next) => {
     const paymentReference = `${orderNumber}-1`;
     const { rows: [order] } = await client.query(
       `INSERT INTO orders
-        (order_number, checkout_key, customer_name, customer_email, customer_phone, delivery_address, delivery_notes, subtotal, status, privacy_consent)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'awaiting_payment', TRUE)
+        (order_number, checkout_key, customer_name, customer_email, customer_phone,
+         delivery_address, delivery_zone, delivery_county, delivery_town, delivery_area,
+         delivery_landmark, recipient_name, recipient_phone, delivery_notes, subtotal,
+         delivery_fee, total, status, privacy_consent)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'awaiting_payment', TRUE)
        RETURNING id`,
-      [orderNumber, checkoutKey, name, customerEmail, phone, deliveryAddress, deliveryNotes, subtotal],
+      [
+        orderNumber, checkoutKey, name, customerEmail, phone, deliveryAddress, deliveryZone.key,
+        deliveryCounty, deliveryTown, deliveryArea, deliveryLandmark, recipientName, recipientPhone,
+        deliveryNotes, subtotal, deliveryFee, total,
+      ],
     );
     for (const product of products) {
       const quantity = quantities.get(product.id);
@@ -330,7 +366,7 @@ app.post('/api/orders', async (req, res, next) => {
       `INSERT INTO payments (order_id, reference, phone, amount)
        VALUES ($1, $2, $3, $4)
        RETURNING id`,
-      [order.id, paymentReference, phone, subtotal],
+      [order.id, paymentReference, phone, total],
     );
     await client.query('COMMIT');
     transactionStarted = false;
@@ -343,12 +379,22 @@ app.post('/api/orders', async (req, res, next) => {
       customerEmail,
       phone,
       deliveryAddress,
+      deliveryZoneLabel: deliveryZone.label,
+      deliveryCounty,
+      deliveryTown,
+      deliveryArea,
+      deliveryLandmark,
+      recipientName,
+      recipientPhone,
       deliveryNotes,
       subtotal,
+      deliveryFee,
+      total,
       products: products.map((product) => ({
         name: product.name,
         size: product.size,
         quantity: quantities.get(product.id),
+        unitPrice: product.price,
         lineTotal: product.price * quantities.get(product.id),
       })),
     };
@@ -370,7 +416,7 @@ app.post('/api/orders', async (req, res, next) => {
   let transactionRequestId;
   try {
     transactionRequestId = await initiateMegaPayStk({
-      amount: orderDetails.subtotal,
+      amount: orderDetails.total,
       phone: orderDetails.phone,
       reference: orderDetails.paymentReference,
     });
@@ -391,13 +437,15 @@ app.post('/api/orders', async (req, res, next) => {
              WHERE id = $1`,
             [orderDetails.paymentId],
           );
-          await enqueuePendingPaymentEmails(client, orderDetails, { requestUncertain: true });
+          await enqueueOrderReceivedEmails(client, orderDetails, { requestUncertain: true });
         }
         await client.query('COMMIT');
         notifyEmailWorker();
         return res.status(202).json({
           orderNumber: orderDetails.orderNumber,
           subtotal: orderDetails.subtotal,
+          deliveryFee: orderDetails.deliveryFee,
+          total: orderDetails.total,
           paymentStatus: payment?.status || 'pending',
           phone: orderDetails.phone,
           message: 'We could not confirm whether the M-Pesa prompt was sent. Check your phone and do not submit the order again; this page will update when MegaPay reports the result.',
@@ -421,17 +469,41 @@ app.post('/api/orders', async (req, res, next) => {
     if (!failureClient) return;
     try {
       await failureClient.query('BEGIN');
-      await failureClient.query(
+      const { rows: failedPayments } = await failureClient.query(
         `UPDATE payments SET status = 'failed', failure_reason = $2
-         WHERE id = $1 AND status = 'pending'`,
+         WHERE id = $1 AND status = 'pending'
+         RETURNING id`,
         [orderDetails.paymentId, 'MegaPay did not accept the payment request.'],
       );
-      await failureClient.query(
-        `UPDATE orders SET status = 'payment_failed'
-         WHERE id = $1 AND status = 'awaiting_payment'`,
-        [orderDetails.orderId],
-      );
+      if (failedPayments.length) {
+        await failureClient.query(
+          `UPDATE orders SET status = 'payment_failed'
+           WHERE id = $1 AND status = 'awaiting_payment'`,
+          [orderDetails.orderId],
+        );
+        await enqueuePaymentFailureEmail(
+          failureClient,
+          orderDetails,
+          'MegaPay did not accept the payment request.',
+        );
+        await enqueueEmail(failureClient, {
+          to: orderDetails.customerEmail,
+          subject: `Order received: ${orderDetails.orderNumber} — payment not started`,
+          text: [
+            `Hello ${orderDetails.name},`,
+            '',
+            'We received your order, but could not start the M-Pesa payment request. No payment was taken.',
+            '',
+            formatOrderSummary(orderDetails),
+            '',
+            ...formatDeliveryDetails(orderDetails).split('\n'),
+            '',
+            'Please contact Dreams with your order reference before trying again.',
+          ].join('\n'),
+        });
+      }
       await failureClient.query('COMMIT');
+      notifyEmailWorker();
     } catch (updateError) {
       try {
         await failureClient.query('ROLLBACK');
@@ -463,9 +535,7 @@ app.post('/api/orders', async (req, res, next) => {
       [orderDetails.paymentId, transactionRequestId],
     );
     if (!rows.length) throw new Error('The MegaPay request could not be linked to the order.');
-    if (rows[0].status === 'pending') {
-      await enqueuePendingPaymentEmails(client, orderDetails);
-    }
+    await enqueueOrderReceivedEmails(client, orderDetails, { paymentStatus: rows[0].status });
     await client.query('COMMIT');
     transactionStarted = false;
     notifyEmailWorker();
@@ -473,6 +543,8 @@ app.post('/api/orders', async (req, res, next) => {
     res.status(201).json({
       orderNumber: orderDetails.orderNumber,
       subtotal: orderDetails.subtotal,
+      deliveryFee: orderDetails.deliveryFee,
+      total: orderDetails.total,
       paymentStatus: rows[0].status,
       phone: orderDetails.phone,
       transactionReceipt: rows[0].transactionReceipt,
@@ -550,7 +622,9 @@ app.get('/api/payments/:orderNumber', async (req, res, next) => {
   try {
     const orderNumber = text(req.params.orderNumber, 'Order number', { required: true, max: 40 });
     const { rows: [payment] } = await pool.query(
-      `SELECT o.order_number AS "orderNumber", p.status AS "paymentStatus",
+      `SELECT o.order_number AS "orderNumber", o.subtotal,
+              o.delivery_fee AS "deliveryFee", o.total,
+              p.status AS "paymentStatus",
               p.transaction_receipt AS "transactionReceipt"
        FROM orders o
        JOIN payments p ON p.order_id = o.id
