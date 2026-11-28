@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Heart,
-  Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, ShoppingBag, Sparkles, X,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Heart, House,
+  Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, ShoppingBag, Sparkles, Store, X,
 } from 'lucide-react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { articles, faqs, pageContent, products as initialProducts } from './data.js';
@@ -129,7 +129,7 @@ function Header({ cartCount }) {
           <img src="/images/Dreams Santary Icon without BG.png" alt="" />
           <span><b>DREAMS</b><small>SANITARY PANTIES</small></span>
         </Link>
-        <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
+        <nav id="main-navigation" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
           {links.map(([label, path]) => <NavLink key={path} to={path}>{label}</NavLink>)}
           <Link className="nav-mobile-cta" to="/contact">Contact us <ArrowUpRight size={15} /></Link>
         </nav>
@@ -137,12 +137,31 @@ function Header({ cartCount }) {
           <Link to="/cart" className="cart-button" aria-label={`Cart, ${cartCount} items`}>
             <ShoppingBag size={19} /><span>Bag</span><i key={cartCount}>{cartCount}</i>
           </Link>
-          <button className="menu-toggle" onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>
+          <button className="menu-toggle" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="main-navigation" aria-label={menuOpen ? 'Close menu' : 'Open menu'}>
             {menuOpen ? <X /> : <Menu />}
           </button>
         </div>
       </header>
     </>
+  );
+}
+
+function MobileTabBar({ cartCount }) {
+  return (
+    <nav className="mobile-tab-bar" aria-label="Quick navigation">
+      <NavLink to="/" end className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
+        <House size={21} strokeWidth={1.8} /><span>Home</span>
+      </NavLink>
+      <NavLink to="/shop" className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
+        <Store size={21} strokeWidth={1.8} /><span>Shop</span>
+      </NavLink>
+      <NavLink to="/cart" className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
+        <span className="mobile-tab-icon"><ShoppingBag size={21} strokeWidth={1.8} />{cartCount > 0 && <i>{cartCount}</i>}</span><span>Bag</span>
+      </NavLink>
+      <NavLink to="/contact" className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
+        <MessageCircle size={21} strokeWidth={1.8} /><span>Help</span>
+      </NavLink>
+    </nav>
   );
 }
 
@@ -864,7 +883,7 @@ function App() {
     <Route path="/contact" element={<Contact onSubmit={submit} />} />
     <Route path="/wholesale" element={<Wholesale onSubmit={submit} />} />
     <Route path="*" element={<NotFound />} />
-  </Routes><PagePhotoBand /><Footer /><FloatingWhatsApp />{toast && <div className="toast" role="status"><Check size={17} /> {toast}<button onClick={() => navigate('/cart')}>View bag</button></div>}</>;
+  </Routes><PagePhotoBand /><Footer /><FloatingWhatsApp /><MobileTabBar cartCount={cartCount} />{toast && <div className="toast" role="status"><Check size={17} /> {toast}<button onClick={() => navigate('/cart')}>View bag</button></div>}</>;
 }
 
 export default App;
