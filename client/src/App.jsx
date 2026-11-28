@@ -766,7 +766,10 @@ function App() {
   const [cart, setCart] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('dreams-cart') || '[]');
-      return Array.isArray(stored) ? stored.filter((item) => typeof item.id === 'string' && Number.isInteger(item.quantity) && item.quantity > 0) : [];
+      return Array.isArray(stored)
+        ? stored.filter((item) => products.some((product) => product.id === item.id)
+          && Number.isInteger(item.quantity) && item.quantity > 0)
+        : [];
     } catch {
       return [];
     }
