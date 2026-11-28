@@ -647,7 +647,10 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       });
       setCheckoutKey(createCheckoutKey());
       setOrder(result);
-      setStatus({ kind: 'success', text: `M-Pesa payment requested for order ${result.orderNumber}.` });
+      setStatus({
+        kind: 'success',
+        text: result.message || `M-Pesa payment requested for order ${result.orderNumber}.`,
+      });
       cartItems.forEach(({ id }) => remove(id));
       setCheckoutOpen(false);
     } catch (error) {

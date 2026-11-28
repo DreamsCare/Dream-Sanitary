@@ -7,6 +7,7 @@ import {
 
 let pool;
 let processing = false;
+let checkingStatuses = false;
 
 function callbackIdentityMatches(callback, payment) {
   const amount = Number(callback.TransactionAmount);
@@ -43,7 +44,8 @@ async function finalizePayment(payment, result) {
     );
     if (!current || current.status !== 'pending') {
       await client.query(
-        `UPDATE payments SET callback_payload = NULL, callback_locked_at = NULL
+        `UPDATE payments
+         SET callback_payload = NULL, callback_locked_at = NULL, status_check_locked_at = NULL
          WHERE id = $1`,
         [payment.id],
       );
@@ -56,6 +58,7 @@ async function finalizePayment(payment, result) {
       `UPDATE payments
        SET status = $2, transaction_id = $3, transaction_receipt = $4,
            failure_reason = $5, callback_payload = NULL, callback_locked_at = NULL,
+           status_check_locked_at = NULL,
            last_callback_error = '', completed_at = CASE WHEN $2 = 'completed' THEN NOW() ELSE NULL END
        WHERE id = $1`,
       [
@@ -253,12 +256,82 @@ async function processPaymentCallbacks() {
   }
 }
 
+async function scheduleStatusCheck(payment, error = null) {
+  const attempts = payment.status_check_attempts + 1;
+  const delaySeconds = Math.min(300, 15 * (2 ** Math.min(attempts - 1, 4)));
+  const message = error instanceof Error ? error.message : '';
+  await pool.query(
+    `UPDATE payments
+     SET status_check_attempts = $2,
+         status_check_at = NOW() + ($3 * INTERVAL '1 second'),
+         status_check_locked_at = NULL,
+         last_status_check_error = $4
+     WHERE id = $1 AND status = 'pending'`,
+    [payment.id, attempts, delaySeconds, message.slice(0, 1000)],
+  );
+  if (error) console.error(`MegaPay status check failed for payment ${payment.id}; retrying: ${message}`);
+}
+
+async function checkPendingPaymentStatus(payment) {
+  try {
+    const providerStatus = await getMegaPayTransactionStatus(payment.transaction_request_id);
+    const result = verifyMegaPayTransactionStatus(providerStatus, payment);
+    if (result) {
+      await finalizePayment(payment, result);
+      return;
+    }
+    await scheduleStatusCheck(payment);
+  } catch (error) {
+    await scheduleStatusCheck(payment, error);
+  }
+}
+
+async function processPendingPaymentStatuses() {
+  if (checkingStatuses) return;
+  checkingStatuses = true;
+  try {
+    const { rows } = await pool.query(
+      `WITH due AS (
+         SELECT id
+         FROM payments
+         WHERE status = 'pending'
+           AND transaction_request_id IS NOT NULL
+           AND callback_payload IS NULL
+           AND created_at > NOW() - INTERVAL '24 hours'
+           AND status_check_at <= NOW()
+           AND (status_check_locked_at IS NULL
+             OR status_check_locked_at < NOW() - INTERVAL '2 minutes')
+         ORDER BY status_check_at, id
+         FOR UPDATE SKIP LOCKED
+         LIMIT 10
+       )
+       UPDATE payments AS payment
+       SET status_check_at = NOW() + INTERVAL '15 seconds',
+           status_check_locked_at = NOW()
+       FROM due
+       WHERE payment.id = due.id
+       RETURNING payment.id, payment.reference, payment.transaction_request_id,
+                 payment.phone, payment.amount, payment.status, payment.status_check_attempts`,
+    );
+    for (const payment of rows) {
+      await checkPendingPaymentStatus(payment);
+    }
+  } catch (error) {
+    console.error('MegaPay pending status check failed:', error instanceof Error ? error.message : error);
+  } finally {
+    checkingStatuses = false;
+  }
+}
+
 export function startPaymentWorker(databasePool) {
   pool = databasePool;
   setInterval(() => { void processPaymentCallbacks(); }, 5_000);
+  setInterval(() => { void processPendingPaymentStatuses(); }, 15_000);
   void processPaymentCallbacks();
+  void processPendingPaymentStatuses();
 }
 
 export function notifyPaymentWorker() {
   void processPaymentCallbacks();
+  void processPendingPaymentStatuses();
 }

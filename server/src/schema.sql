@@ -81,10 +81,19 @@ CREATE TABLE IF NOT EXISTS payments (
   callback_retry_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   callback_locked_at TIMESTAMPTZ,
   last_callback_error TEXT NOT NULL DEFAULT '',
+  status_check_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  status_check_locked_at TIMESTAMPTZ,
+  status_check_attempts INTEGER NOT NULL DEFAULT 0,
+  last_status_check_error TEXT NOT NULL DEFAULT '',
   failure_reason TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   completed_at TIMESTAMPTZ
 );
+
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS status_check_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS status_check_locked_at TIMESTAMPTZ;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS status_check_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS last_status_check_error TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS inquiries (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -120,5 +129,7 @@ CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC);
 CREATE INDEX IF NOT EXISTS inquiries_created_at_idx ON inquiries (created_at DESC);
 CREATE INDEX IF NOT EXISTS payments_callback_pending_idx ON payments (callback_retry_at, id)
   WHERE status = 'pending' AND callback_payload IS NOT NULL;
+CREATE INDEX IF NOT EXISTS payments_status_check_idx ON payments (status_check_at, id)
+  WHERE status = 'pending' AND transaction_request_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS email_outbox_pending_idx ON email_outbox (next_attempt_at, id)
   WHERE locked_at IS NULL;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  initiateMegaPayStk, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
+  initiateMegaPayStk, MegaPayRequestError, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
 } from '../src/megapay.js';
 
 test('normalizes common Kenyan mobile number formats', () => {
@@ -78,6 +78,39 @@ test('sends STK requests to MegaPay from the server with the required fields', a
       phone: '254712345678',
       reference: 'DR-ORDER-1',
     }), 'SOFTPID123');
+  } finally {
+    if (previous.key === undefined) delete process.env.MEGAPAY_API_KEY;
+    else process.env.MEGAPAY_API_KEY = previous.key;
+    if (previous.email === undefined) delete process.env.MEGAPAY_EMAIL;
+    else process.env.MEGAPAY_EMAIL = previous.email;
+    globalThis.fetch = previous.fetch;
+  }
+});
+
+test('treats ambiguous STK responses as pending instead of a definite payment failure', async () => {
+  const previous = {
+    key: process.env.MEGAPAY_API_KEY,
+    email: process.env.MEGAPAY_EMAIL,
+    fetch: globalThis.fetch,
+  };
+  process.env.MEGAPAY_API_KEY = 'test-key-not-a-real-credential';
+  process.env.MEGAPAY_EMAIL = 'merchant@example.test';
+  try {
+    for (const response of [
+      { ok: true, json: async () => ({ success: '202', transaction_request_id: 'SOFTPID123' }) },
+      { ok: false, status: 400, json: async () => ({ transaction_request_id: 'SOFTPID123' }) },
+    ]) {
+      globalThis.fetch = async () => response;
+      await assert.rejects(
+        initiateMegaPayStk({ amount: 750, phone: '254712345678', reference: 'DR-ORDER-1' }),
+        (error) => {
+          assert.ok(error instanceof MegaPayRequestError);
+          assert.equal(error.uncertain, true);
+          assert.equal(error.transactionRequestId, 'SOFTPID123');
+          return true;
+        },
+      );
+    }
   } finally {
     if (previous.key === undefined) delete process.env.MEGAPAY_API_KEY;
     else process.env.MEGAPAY_API_KEY = previous.key;

@@ -449,14 +449,18 @@ app.post('/api/orders', async (req, res, next) => {
         );
         if (payment?.status === 'pending') {
           await client.query(
-            `UPDATE payments SET failure_reason = 'STK initiation response was not received.'
+            `UPDATE payments
+             SET transaction_request_id = COALESCE(transaction_request_id, $2),
+                 failure_reason = 'STK initiation response could not be confirmed.',
+                 status_check_at = NOW()
              WHERE id = $1`,
-            [orderDetails.paymentId],
+            [orderDetails.paymentId, error.transactionRequestId],
           );
           await enqueueOrderReceivedEmails(client, orderDetails, { requestUncertain: true });
         }
         await client.query('COMMIT');
         notifyEmailWorker();
+        notifyPaymentWorker();
         return res.status(202).json({
           orderNumber: orderDetails.orderNumber,
           subtotal: orderDetails.subtotal,
@@ -464,7 +468,7 @@ app.post('/api/orders', async (req, res, next) => {
           total: orderDetails.total,
           paymentStatus: payment?.status || 'pending',
           phone: orderDetails.phone,
-          message: 'We could not confirm whether the M-Pesa prompt was sent. Check your phone and do not submit the order again; this page will update when MegaPay reports the result.',
+          message: 'We could not confirm whether the M-Pesa prompt was sent. Check your phone and do not submit the order again; this page will keep checking payment status.',
         });
       } catch (updateError) {
         try {

@@ -1,9 +1,10 @@
 const apiBaseUrl = 'https://megapay.co.ke/backend/v1';
 
 export class MegaPayRequestError extends Error {
-  constructor(message, { uncertain = false } = {}) {
+  constructor(message, { uncertain = false, transactionRequestId = null } = {}) {
     super(message);
     this.uncertain = uncertain;
+    this.transactionRequestId = transactionRequestId;
   }
 }
 
@@ -46,14 +47,27 @@ async function postMegaPay(path, payload) {
       { uncertain: true },
     );
   }
-  if (!response.ok) {
-    throw new MegaPayRequestError(`MegaPay returned HTTP ${response.status}.`, { uncertain: response.status >= 500 });
-  }
+  let result;
   try {
-    return await response.json();
+    result = await response.json();
   } catch {
-    throw new MegaPayRequestError('MegaPay returned an invalid response.', { uncertain: true });
+    throw new MegaPayRequestError(
+      response.ok
+        ? 'MegaPay returned an invalid response.'
+        : `MegaPay returned HTTP ${response.status} with an invalid response.`,
+      { uncertain: true },
+    );
   }
+  const transactionRequestId = typeof result?.transaction_request_id === 'string'
+    ? result.transaction_request_id.trim() || null
+    : null;
+  if (!response.ok) {
+    throw new MegaPayRequestError(`MegaPay returned HTTP ${response.status}.`, {
+      uncertain: true,
+      transactionRequestId,
+    });
+  }
+  return result;
 }
 
 export async function initiateMegaPayStk({ amount, phone, reference }) {
@@ -62,14 +76,19 @@ export async function initiateMegaPayStk({ amount, phone, reference }) {
     msisdn: phone,
     reference,
   });
-  const requestId = result?.transaction_request_id;
+  const requestId = typeof result?.transaction_request_id === 'string'
+    ? result.transaction_request_id.trim() || null
+    : null;
   if (String(result?.success) !== '200') {
-    throw new MegaPayRequestError('MegaPay did not accept the M-Pesa payment request.');
+    throw new MegaPayRequestError('MegaPay did not confirm whether it accepted the M-Pesa payment request.', {
+      uncertain: true,
+      transactionRequestId: requestId,
+    });
   }
-  if (typeof requestId !== 'string' || !requestId.trim()) {
+  if (!requestId) {
     throw new MegaPayRequestError('MegaPay did not return a transaction reference.', { uncertain: true });
   }
-  return requestId.trim();
+  return requestId;
 }
 
 export function getMegaPayTransactionStatus(transactionRequestId) {

@@ -121,8 +121,32 @@ async function processEmailQueue() {
   }
 }
 
+async function verifyTransport() {
+  try {
+    await getTransporter().verify();
+    console.info(`SMTP transport verified for ${process.env.SMTP_HOST}:${process.env.SMTP_PORT || 587}.`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Unknown SMTP verification error.';
+    console.error(`SMTP transport verification failed; queued emails will keep retrying: ${reason}`);
+    return;
+  }
+  try {
+    const { rowCount } = await queuePool.query(
+      `UPDATE email_outbox
+       SET next_attempt_at = NOW(), locked_at = NULL
+       WHERE next_attempt_at > NOW()
+         AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '5 minutes')`,
+    );
+    if (rowCount) console.info(`Released ${rowCount} queued email(s) for delivery retry.`);
+    await processEmailQueue();
+  } catch (error) {
+    console.error('Could not release queued emails for retry:', error instanceof Error ? error.message : error);
+  }
+}
+
 export function startEmailWorker(pool) {
   queuePool = pool;
+  void verifyTransport();
   setInterval(() => { void processEmailQueue(); }, 10_000);
   void processEmailQueue();
 }
