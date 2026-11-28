@@ -95,6 +95,10 @@ export function getMegaPayTransactionStatus(transactionRequestId) {
   return postMegaPay('transactionstatus', { transaction_request_id: transactionRequestId });
 }
 
+export function isMegaPayCancellation(responseCode, description = '') {
+  return Number(responseCode) === 1032 || /cancel/i.test(String(description));
+}
+
 export function verifyMegaPayTransactionStatus(status, payment) {
   const amount = Number(status?.TransactionAmount);
   let phone;
@@ -123,7 +127,13 @@ export function verifyMegaPayTransactionStatus(status, payment) {
       receipt: status.TransactionReceipt.trim(),
     };
   }
-  if (['failed', 'cancelled', 'canceled', 'cancelled by user', 'expired', 'declined'].includes(transactionStatus)) {
+  if (transactionStatus.includes('cancel')) {
+    return {
+      status: 'cancelled',
+      reason: String(status.ResultDesc || status.TransactionStatus).slice(0, 500),
+    };
+  }
+  if (['failed', 'expired', 'declined'].includes(transactionStatus)) {
     return {
       status: 'failed',
       reason: String(status.ResultDesc || status.TransactionStatus).slice(0, 500),

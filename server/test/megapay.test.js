@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  initiateMegaPayStk, MegaPayRequestError, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
+  initiateMegaPayStk, isMegaPayCancellation, MegaPayRequestError, normalizeKenyanPhone,
+  verifyMegaPayTransactionStatus,
 } from '../src/megapay.js';
 
 test('normalizes common Kenyan mobile number formats', () => {
@@ -9,6 +10,12 @@ test('normalizes common Kenyan mobile number formats', () => {
   assert.equal(normalizeKenyanPhone('+254 112 345 678'), '254112345678');
   assert.equal(normalizeKenyanPhone('712345678'), '254712345678');
   assert.throws(() => normalizeKenyanPhone('+14155550123'), /Kenyan mobile number/);
+});
+
+test('recognizes M-Pesa cancellation codes and descriptions', () => {
+  assert.equal(isMegaPayCancellation('1032'), true);
+  assert.equal(isMegaPayCancellation(1, 'Request cancelled by user'), true);
+  assert.equal(isMegaPayCancellation(1, 'Insufficient funds'), false);
 });
 
 test('only accepts a completed payment whose provider details match the order', () => {
@@ -49,6 +56,14 @@ test('only accepts a completed payment whose provider details match the order', 
   assert.equal(
     verifyMegaPayTransactionStatus({ ...status, TransactionStatus: 'Pending' }, payment),
     null,
+  );
+  assert.deepEqual(
+    verifyMegaPayTransactionStatus({
+      ...status,
+      TransactionStatus: 'Cancelled by user',
+      ResultDesc: 'Cancelled by user',
+    }, payment),
+    { status: 'cancelled', reason: 'Cancelled by user' },
   );
 });
 

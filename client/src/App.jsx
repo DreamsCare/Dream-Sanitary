@@ -663,15 +663,24 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
   if (order) {
     const paymentComplete = order.paymentStatus === 'completed';
     const paymentFailed = order.paymentStatus === 'failed';
+    const paymentCancelled = order.paymentStatus === 'cancelled';
     return <main id="main" className="checkout-success">
       <div className="success-icon">{paymentComplete ? <Check size={31} /> : <ShoppingBag size={27} />}</div>
-      <span className="eyebrow">{paymentComplete ? 'PAYMENT CONFIRMED' : paymentFailed ? 'PAYMENT NOT COMPLETED' : 'WAITING FOR M-PESA'}</span>
-      <h1>{paymentComplete ? <>Thank you,<br /><em>payment received.</em></> : paymentFailed ? <>Payment<br /><em>not completed.</em></> : <>Check your<br /><em>phone.</em></>}</h1>
+      <span className="eyebrow">{paymentComplete ? 'PAYMENT CONFIRMED' : paymentCancelled ? 'ORDER CANCELLED' : paymentFailed ? 'PAYMENT NOT COMPLETED' : 'WAITING FOR M-PESA'}</span>
+      <h1>{paymentComplete
+        ? <>Thank you,<br /><em>payment received.</em></>
+        : paymentCancelled
+          ? <>Order<br /><em>cancelled.</em></>
+          : paymentFailed
+            ? <>Payment<br /><em>not completed.</em></>
+            : <>Check your<br /><em>phone.</em></>}</h1>
       <p>{paymentComplete
         ? `Your M-Pesa payment for order ${order.orderNumber} has been verified.`
-        : paymentFailed
-          ? `Payment for order ${order.orderNumber} was not completed. No order has been marked as paid. You can try placing the order again.`
-          : order.message || `We sent an M-Pesa STK prompt to ${order.phone}. Enter your M-Pesa PIN on your phone. This page will update when the payment is verified.`}</p>
+        : paymentCancelled
+          ? `The M-Pesa request for order ${order.orderNumber} was cancelled. This order is cancelled and is not marked as paid. You can place a new order to try again.`
+          : paymentFailed
+            ? `Payment for order ${order.orderNumber} was not completed. No order has been marked as paid. You can try placing the order again.`
+            : order.message || `We sent an M-Pesa STK prompt to ${order.phone}. Enter your M-Pesa PIN on your phone. This page will update when the payment is verified.`}</p>
       {order.transactionReceipt && <p className="success-payment-note">M-Pesa receipt: <strong>{order.transactionReceipt}</strong></p>}
       {order.subtotal !== undefined && <div className="checkout-receipt-summary">
         <p><span>Products subtotal</span><strong>{money(order.subtotal)}</strong></p>
@@ -679,9 +688,9 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
         <p className="receipt-total"><span>Total</span><strong>{money(order.total)}</strong></p>
       </div>}
       {paymentComplete && <p className="success-payment-note">Expected delivery: 1–2 business days.</p>}
-      {!paymentComplete && !paymentFailed && status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
+      {!paymentComplete && !paymentFailed && !paymentCancelled && status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
       <p className="success-payment-note">Order reference: <strong>{order.orderNumber}</strong></p>
-      <Link to="/shop" className="button button-dark">{paymentFailed ? 'Try another order' : 'Continue exploring'} <ArrowRight size={16} /></Link>
+      <Link to="/shop" className="button button-dark">{paymentFailed || paymentCancelled ? 'Try another order' : 'Continue exploring'} <ArrowRight size={16} /></Link>
     </main>;
   }
   if (!cartItems.length) return <main id="main" className="empty-cart"><span className="eyebrow">YOUR DREAMS BAG</span><div className="empty-bag-icon"><ShoppingBag size={26} /></div><h1>A little room<br />for <em>something good.</em></h1><p>Your bag is waiting for the right fit.</p><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={16} /></Link></main>;

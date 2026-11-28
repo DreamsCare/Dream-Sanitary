@@ -24,20 +24,48 @@ export function formatDeliveryDetails(order) {
   ].join('\n');
 }
 
-export async function enqueuePaymentFailureEmail(queryable, order, reason) {
+export async function enqueuePaymentOutcomeEmails(queryable, order, status, reason) {
+  const cancelled = status === 'cancelled';
+  const label = cancelled ? 'Cancelled' : 'Failed';
+  const summary = [
+    formatOrderSummary(order),
+    `Payment status: ${label}${reason ? ` — ${reason}` : ''}`,
+  ].join('\n');
+  const deliveryDetails = formatDeliveryDetails(order);
+
   await enqueueEmail(queryable, {
     to: getBusinessEmail(),
     replyTo: order.customerEmail,
-    subject: `Payment failed for order ${order.orderNumber}`,
+    subject: `Order ${label.toLowerCase()}: ${order.orderNumber}`,
     text: [
-      `Payment status: Failed${reason ? ` — ${reason}` : ''}`,
+      cancelled
+        ? 'The M-Pesa payment request was cancelled before payment completed.'
+        : 'The M-Pesa payment did not complete. The order is not marked as paid.',
       '',
-      formatOrderSummary(order),
+      summary,
       '',
       `Customer: ${order.name}`,
       `Email: ${order.customerEmail}`,
       `Phone: ${order.phone}`,
-      ...formatDeliveryDetails(order).split('\n'),
+      ...deliveryDetails.split('\n'),
+    ].join('\n'),
+  });
+
+  await enqueueEmail(queryable, {
+    to: order.customerEmail,
+    subject: `Order ${label.toLowerCase()}: ${order.orderNumber}`,
+    text: [
+      `Hello ${order.name},`,
+      '',
+      cancelled
+        ? 'Your M-Pesa payment request was cancelled. The order has been cancelled and is not marked as paid.'
+        : 'Your M-Pesa payment did not complete. The order is not marked as paid. If you already entered your PIN, please contact Dreams with this order reference.',
+      '',
+      summary,
+      '',
+      ...deliveryDetails.split('\n'),
+      '',
+      'Dreams Sanitary Panties',
     ].join('\n'),
   });
 }

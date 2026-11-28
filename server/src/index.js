@@ -9,7 +9,9 @@ import {
   assertEmailConfiguration, enqueueEmail, getBusinessEmail, notifyEmailWorker, startEmailWorker,
 } from './email.js';
 import { resolveDeliveryZone } from './delivery.js';
-import { enqueuePaymentFailureEmail, formatDeliveryDetails, formatOrderSummary } from './orderEmails.js';
+import {
+  enqueuePaymentOutcomeEmails, formatDeliveryDetails, formatOrderSummary,
+} from './orderEmails.js';
 import { notifyPaymentWorker, startPaymentWorker } from './paymentWorker.js';
 import {
   assertMegaPayConfiguration, initiateMegaPayStk, normalizeKenyanPhone,
@@ -317,7 +319,7 @@ app.post('/api/orders', async (req, res, next) => {
     if (existing) {
       await client.query('COMMIT');
       transactionStarted = false;
-      if (existing.paymentStatus === 'failed') {
+      if (['failed', 'cancelled'].includes(existing.paymentStatus)) {
         return res.status(409).json({
           error: 'That payment attempt did not complete. Start checkout again to create a new order.',
           orderNumber: existing.orderNumber,
@@ -501,26 +503,12 @@ app.post('/api/orders', async (req, res, next) => {
            WHERE id = $1 AND status = 'awaiting_payment'`,
           [orderDetails.orderId],
         );
-        await enqueuePaymentFailureEmail(
+        await enqueuePaymentOutcomeEmails(
           failureClient,
           orderDetails,
+          'failed',
           'MegaPay did not accept the payment request.',
         );
-        await enqueueEmail(failureClient, {
-          to: orderDetails.customerEmail,
-          subject: `Order received: ${orderDetails.orderNumber} — payment not started`,
-          text: [
-            `Hello ${orderDetails.name},`,
-            '',
-            'We received your order, but could not start the M-Pesa payment request. No payment was taken.',
-            '',
-            formatOrderSummary(orderDetails),
-            '',
-            ...formatDeliveryDetails(orderDetails).split('\n'),
-            '',
-            'Please contact Dreams with your order reference before trying again.',
-          ].join('\n'),
-        });
       }
       await failureClient.query('COMMIT');
       notifyEmailWorker();
@@ -555,7 +543,9 @@ app.post('/api/orders', async (req, res, next) => {
       [orderDetails.paymentId, transactionRequestId],
     );
     if (!rows.length) throw new Error('The MegaPay request could not be linked to the order.');
-    await enqueueOrderReceivedEmails(client, orderDetails, { paymentStatus: rows[0].status });
+    if (rows[0].status === 'pending') {
+      await enqueueOrderReceivedEmails(client, orderDetails, { paymentStatus: rows[0].status });
+    }
     await client.query('COMMIT');
     transactionStarted = false;
     notifyEmailWorker();

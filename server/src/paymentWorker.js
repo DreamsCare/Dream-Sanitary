@@ -1,8 +1,9 @@
 import { enqueueEmail, getBusinessEmail, notifyEmailWorker } from './email.js';
 import { deliveryZones } from './delivery.js';
-import { enqueuePaymentFailureEmail, formatDeliveryDetails, formatOrderSummary } from './orderEmails.js';
+import { enqueuePaymentOutcomeEmails, formatDeliveryDetails, formatOrderSummary } from './orderEmails.js';
 import {
-  getMegaPayTransactionStatus, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
+  getMegaPayTransactionStatus, isMegaPayCancellation, normalizeKenyanPhone,
+  verifyMegaPayTransactionStatus,
 } from './megapay.js';
 
 let pool;
@@ -69,9 +70,14 @@ async function finalizePayment(payment, result) {
         result.reason || '',
       ],
     );
+    const orderStatus = result.status === 'completed'
+      ? 'paid'
+      : result.status === 'cancelled'
+        ? 'payment_cancelled'
+        : 'payment_failed';
     await client.query(
       'UPDATE orders SET status = $2 WHERE id = $1',
-      [current.order_id, result.status === 'completed' ? 'paid' : 'payment_failed'],
+      [current.order_id, orderStatus],
     );
 
     const { rows: items } = await client.query(
@@ -103,9 +109,14 @@ async function finalizePayment(payment, result) {
         lineTotal: Number(item.lineTotal),
       })),
     };
+    const statusLabel = result.status === 'completed'
+      ? 'Paid'
+      : result.status === 'cancelled'
+        ? 'Cancelled'
+        : 'Failed';
     const summary = [
       formatOrderSummary(orderDetails),
-      `Payment status: ${result.status === 'completed' ? 'Paid' : 'Failed'}`,
+      `Payment status: ${statusLabel}`,
       ...(result.receipt ? [`M-Pesa receipt: ${result.receipt}`] : []),
     ].join('\n');
 
@@ -113,9 +124,9 @@ async function finalizePayment(payment, result) {
       await enqueueEmail(client, {
         to: getBusinessEmail(),
         replyTo: current.customer_email,
-        subject: `Paid order ${current.order_number} via M-Pesa`,
+        subject: `Order confirmed: ${current.order_number}`,
         text: [
-          'An order payment has been verified by MegaPay.',
+          'MegaPay has verified the payment. The order is confirmed.',
           '',
           summary,
           '',
@@ -127,11 +138,11 @@ async function finalizePayment(payment, result) {
       });
       await enqueueEmail(client, {
         to: current.customer_email,
-        subject: `M-Pesa payment confirmed for order ${current.order_number}`,
+        subject: `Order confirmed: ${current.order_number}`,
         text: [
           `Hello ${current.customer_name},`,
           '',
-          'Your M-Pesa payment has been verified and your order is now marked as paid.',
+          'Your M-Pesa payment has been verified and your order is confirmed.',
           '',
           summary,
           '',
@@ -141,9 +152,10 @@ async function finalizePayment(payment, result) {
         ].join('\n'),
       });
     } else {
-      await enqueuePaymentFailureEmail(
+      await enqueuePaymentOutcomeEmails(
         client,
         orderDetails,
+        result.status,
         result.reason || 'M-Pesa payment was not completed.',
       );
     }
@@ -199,10 +211,11 @@ async function processCallback(payment) {
     return;
   }
   if (callbackCode !== 0) {
+    const responseDescription = String(callback.ResponseDescription || 'M-Pesa payment was not completed.');
     await finalizePayment(payment, {
-      status: 'failed',
+      status: isMegaPayCancellation(callbackCode, responseDescription) ? 'cancelled' : 'failed',
       transactionId: callback.TransactionID,
-      reason: String(callback.ResponseDescription || 'M-Pesa payment was not completed.').slice(0, 500),
+      reason: responseDescription.slice(0, 500),
     });
     return;
   }

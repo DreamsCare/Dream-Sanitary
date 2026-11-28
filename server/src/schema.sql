@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS payments (
   transaction_request_id TEXT UNIQUE,
   phone TEXT NOT NULL,
   amount INTEGER NOT NULL CHECK (amount > 0),
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'failed')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'completed', 'failed', 'cancelled')),
   transaction_id TEXT UNIQUE,
   transaction_receipt TEXT,
   callback_payload JSONB,
@@ -92,6 +92,9 @@ CREATE TABLE IF NOT EXISTS payments (
   completed_at TIMESTAMPTZ
 );
 
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_status_check;
+ALTER TABLE payments ADD CONSTRAINT payments_status_check
+  CHECK (status IN ('pending', 'completed', 'failed', 'cancelled'));
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS status_check_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS status_check_locked_at TIMESTAMPTZ;
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS status_check_attempts INTEGER NOT NULL DEFAULT 0;
