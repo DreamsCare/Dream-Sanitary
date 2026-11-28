@@ -42,7 +42,7 @@ npm start
 
 Run the server's validation tests with `npm test --workspace server`.
 
-The Express server serves `client/dist` after the frontend is built. Set `CLIENT_ORIGIN` to the deployed frontend origin when the client and API are hosted separately.
+The Express server serves `client/dist` after the frontend is built. The Netlify storefront calls the Render API at `https://dream-sanitary.onrender.com` by default; set Netlify's `VITE_API_BASE_URL` if the API URL changes. When the client and API are hosted separately, `CLIENT_ORIGIN` accepts comma-separated frontend origins; the production Dreams domain is allowed by default.
 
 ## What is included
 

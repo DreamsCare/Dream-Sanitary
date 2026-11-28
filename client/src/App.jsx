@@ -10,6 +10,9 @@ const money = (amount) => `KSh ${Number(amount).toLocaleString('en-KE')}`;
 const siteUrl = 'https://dreamsanitary.com';
 const whatsappUrl = 'https://wa.me/254722212212';
 const supportEmail = 'care@dreamsanitary.com';
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL
+  || (import.meta.env.PROD ? 'https://dream-sanitary.onrender.com' : '')).replace(/\/+$/, '');
+const apiUrl = (path) => `${apiBaseUrl}${path}`;
 const deliveryOptions = [
   { value: 'nairobi-cbd', label: 'Nairobi CBD', fee: 0, areas: 'Nairobi CBD' },
   { value: 'nairobi-other', label: 'Other Nairobi', fee: 300, areas: 'Westlands, Dagoretti, Lang’ata, Embakasi, Kasarani, Starehe, Makadara, Kamukunji, Njiru and Kibra' },
@@ -598,7 +601,7 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
     let active = true;
     const checkPayment = async () => {
       try {
-        const response = await fetch(`/api/payments/${encodeURIComponent(order.orderNumber)}`, { cache: 'no-store' });
+        const response = await fetch(apiUrl(`/api/payments/${encodeURIComponent(order.orderNumber)}`), { cache: 'no-store' });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || 'Payment status is unavailable.');
         if (active) {
@@ -813,7 +816,7 @@ function App() {
   const setQuantity = (id, quantity) => setCart((items) => items.map((item) => item.id === id ? { ...item, quantity: Math.max(1, Math.min(25, quantity)) } : item));
   const remove = (id) => setCart((items) => items.filter((item) => item.id !== id));
   const submit = async (path, body) => {
-    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await fetch(apiUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       const reference = result.orderNumber ? ` Order reference: ${result.orderNumber}.` : '';
