@@ -26,6 +26,14 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }));
 app.use(express.json({ limit: '20kb', strict: true }));
 
+app.get('/health', (_req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    service: 'Dreams Sanitary API',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get('/api/health', async (_req, res, next) => {
   try {
     await pool.query('SELECT 1');
@@ -671,7 +679,7 @@ async function start() {
   await initializeDatabase();
   startEmailWorker(pool);
   startPaymentWorker(pool);
-  app.listen(port, () => console.log(`Dreams server listening on http://localhost:${port}`));
+  app.listen(port, '0.0.0.0', () => console.log(`Dreams server listening on port ${port}`));
 }
 
 start().catch((error) => {
