@@ -10,11 +10,6 @@ const money = (amount) => `KSh ${Number(amount).toLocaleString('en-KE')}`;
 const siteUrl = 'https://dreamsanitary.com';
 const whatsappUrl = 'https://wa.me/254722212212';
 const supportEmail = 'care@dreamsanitary.com';
-const productPreviewImages = {
-  'S/M': '/Products_Images/S_M.png',
-  'M/L': '/Products_Images/M_L.png',
-  'L/XL': '/Products_Images/L_XL.png',
-};
 const deliveryOptions = [
   { value: 'nairobi-cbd', label: 'Nairobi CBD', fee: 0, areas: 'Nairobi CBD' },
   { value: 'nairobi-other', label: 'Other Nairobi', fee: 300, areas: 'Westlands, Dagoretti, Lang’ata, Embakasi, Kasarani, Starehe, Makadara, Kamukunji, Njiru and Kibra' },
@@ -216,14 +211,11 @@ function Footer() {
 }
 
 function ProductCard({ product, index = 0, onAdd }) {
-  const alternateImage = product.alternateImage || productPreviewImages[product.size];
   return (
     <article className={`product-card product-card-${index % 3}`}>
       <Link to={`/products/${product.slug}`} className="product-card-image">
         <span className="product-badge">{product.badge || product.size}</span>
-        <img className="product-card-primary" src={product.image} alt={product.alt || product.name} loading="lazy" />
-        {alternateImage && <img className="product-card-alternate" src={alternateImage} alt="" aria-hidden="true" loading="lazy" />}
-        {alternateImage && <span className="product-image-hint" aria-hidden="true">Hover to preview</span>}
+        <img src={product.image} alt={product.alt || product.name} loading="lazy" />
         <span className="product-card-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
       </Link>
       <div className="product-card-info">
