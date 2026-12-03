@@ -44,7 +44,7 @@ npm start
 
 Run the server's validation tests with `npm test --workspace server`.
 
-The Express server serves `client/dist` after the frontend is built. The Netlify storefront calls the Render API at `https://dream-sanitary.onrender.com` by default; set Netlify's `VITE_API_BASE_URL` if the API URL changes. When the client and API are hosted separately, `CLIENT_ORIGIN` accepts comma-separated frontend origins; the production Dreams domain is allowed by default.
+The Express server serves `client/dist` after the frontend is built. For Netlify, build the client and publish `client/dist`; `client/public/_redirects` rewrites direct page requests to the SPA entry point so refreshing a client-side route works. The Netlify storefront calls the Render API at `https://dream-sanitary.onrender.com` by default; set Netlify's `VITE_API_BASE_URL` if the API URL changes. When the client and API are hosted separately, `CLIENT_ORIGIN` accepts comma-separated frontend origins; the production Dreams domain is allowed by default.
 
 ## What is included
 
