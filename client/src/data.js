@@ -43,6 +43,89 @@ export const products = [
   },
 ];
 
+const retailStockistGroups = [
+  {
+    county: 'Nairobi County',
+    towns: [
+      { town: 'Biashara Street', outlets: [['Made for Mum Baby Shop', 'Baby Shop'], ['Victoria Kids Baby Shop', 'Baby Shop']] },
+      { town: 'Mwiki / Rongai', outlets: [['Rongai Supermarket, Mwiki', 'Supermarket'], ['Sherry Baby Shop, Mwiki', 'Baby Shop']] },
+      { town: 'Kamukunji', outlets: [['Nazareth Baby Shop', 'Baby Shop'], ['Seran Baby Shop', 'Baby Shop']] },
+      { town: 'OTC Mall', outlets: [['Lavana Baby Shop', 'Baby Shop'], ['Shammah Baby Shop', 'Baby Shop'], ['Lukywisy Baby Shop', 'Baby Shop'], ['Divine Baby Shop', 'Baby Shop'], ['Pattmatt Baby Shop', 'Baby Shop']] },
+      { town: 'Eastleigh', outlets: [['Cosoble Baby Shop', 'Baby Shop'], ['Elite Baby Shop', 'Baby Shop'], ['G68 Tokyo Baby Shop', 'Baby Shop'], ['Mama UK Baby Shop', 'Baby Shop']] },
+    ],
+  },
+  {
+    county: 'Kiambu County',
+    towns: [
+      { town: 'Kiambu Town', outlets: [['Smarthome Supermarket', 'Supermarket'], ['Pearl Baby Shop, Bypass', 'Baby Shop']] },
+      { town: 'Ruiru', outlets: [['Cate Baby Shop', 'Baby Shop']] },
+      { town: 'Thika', outlets: [['Amie Baby Shop', 'Baby Shop'], ["Mum's Heart Baby Shop", 'Baby Shop'], ['Bambi Baby Shop', 'Baby Shop']] },
+      { town: 'Kenol', outlets: [['Lulu Baby Shop, Kenol', 'Baby Shop']] },
+    ],
+  },
+  {
+    county: 'Embu County',
+    towns: [{ town: 'Town not specified', outlets: [['Cylet Supermarket', 'Supermarket'], ['Shadoo Baby Shop', 'Baby Shop']] }],
+  },
+  {
+    county: 'Nakuru County',
+    towns: [
+      { town: 'Nakuru Town', outlets: [['Jamaa Supermarket', 'Supermarket'], ['SAM Textile', 'Textile Shop'], ['Wa Morgan', 'Unclassified retailer'], ['Woolmatt Supermarket', 'Supermarket']] },
+      { town: 'Gilgil', outlets: [['Nafuu Supermarket', 'Supermarket'], ['Anaweza Supermarket', 'Supermarket'], ['Migingo Supermarket', 'Supermarket']] },
+    ],
+  },
+  {
+    county: 'Nyandarua County',
+    towns: [{ town: 'Olkalau', outlets: [['Jamaa Supermarket', 'Supermarket'], ['Jupiter Baby Shop', 'Baby Shop']] }],
+  },
+  {
+    county: 'Kirinyaga County',
+    towns: [{ town: 'Mwea', outlets: [['Sharon Baby Shop', 'Baby Shop'], ['7D Baby Shop, Mwea', 'Baby Shop']] }],
+  },
+  {
+    county: 'Uasin Gishu County',
+    towns: [{ town: 'Eldoret', outlets: [['Transmattress Supermarket', 'Supermarket'], ['Wa Morgan', 'Unclassified retailer']] }],
+  },
+  {
+    county: 'Trans Nzoia County',
+    towns: [{ town: 'Kitale', outlets: [['Transmattress Supermarket', 'Supermarket']] }],
+  },
+  {
+    county: 'Kakamega County',
+    towns: [{ town: 'Kakamega', outlets: [['Wa Morgan, Kakamega Branch', 'Unclassified retailer']] }],
+  },
+  {
+    county: 'Nyeri County',
+    towns: [
+      { town: 'Nyeri Town', outlets: [["Mum's Baby Shop", 'Baby Shop'], ['Little Crown Baby Shop', 'Baby Shop']] },
+      { town: 'Karatina', outlets: [['Keshia Baby Shop', 'Baby Shop']] },
+    ],
+  },
+  {
+    county: 'Kisumu County',
+    towns: [{ town: 'Town not specified', outlets: [['Dotty Baby Shop', 'Baby Shop'], ['Lydiah Baby Shop', 'Baby Shop'], ['Smart Kids Baby Shop', 'Baby Shop']] }],
+  },
+];
+
+export const retailStockists = retailStockistGroups.flatMap(({ county, towns }) => towns.flatMap(({ town, outlets }) => (
+  outlets.map(([name, type]) => ({ name, type, county, town, network: 'Retail' }))
+)));
+
+export const defweLocations = [
+  'Eastleigh',
+  'DOD (Department Of Defence)',
+  'Karen',
+  'Langata',
+  'Thika',
+  'Kisumu',
+  'Kahawa',
+  'Embakasi',
+  'Gilgil',
+].map((town) => ({ name: 'DEFWE', type: 'Distribution location', county: 'DEFWE network', town, network: 'DEFWE' }));
+
+export const stockists = [...retailStockists, ...defweLocations];
+export const stockistCounties = retailStockistGroups.map(({ county }) => county);
+
 export const articles = [
   {
     slug: 'how-to-choose-sanitary-panties',

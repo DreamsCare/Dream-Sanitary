@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Heart, House,
-  Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, ShoppingBag, Sparkles, Store, X,
+  Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, Search, ShoppingBag, Sparkles, Store, X,
 } from 'lucide-react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { articles, faqs, pageContent, products as initialProducts } from './data.js';
+import { articles, defweLocations, faqs, pageContent, products as initialProducts, retailStockists, stockistCounties, stockists } from './data.js';
 
 const money = (amount) => `KSh ${Number(amount).toLocaleString('en-KE')}`;
 const siteUrl = 'https://dreamsanitary.com';
@@ -147,19 +147,21 @@ function Header({ cartCount }) {
 }
 
 function MobileTabBar({ cartCount }) {
+  const { pathname } = useLocation();
+
   return (
     <nav className="mobile-tab-bar" aria-label="Quick navigation">
       <NavLink to="/" end className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
-        <House size={21} strokeWidth={1.8} /><span>Home</span>
+        <span className="mobile-tab-icon"><House size={21} strokeWidth={1.8} /></span><span>Home</span>
       </NavLink>
-      <NavLink to="/shop" className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
-        <Store size={21} strokeWidth={1.8} /><span>Shop</span>
+      <NavLink to="/shop" className={({ isActive }) => `mobile-tab-link${isActive || pathname.startsWith('/products/') ? ' is-active' : ''}`}>
+        <span className="mobile-tab-icon"><Store size={21} strokeWidth={1.8} /></span><span>Shop</span>
       </NavLink>
       <NavLink to="/cart" className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
         <span className="mobile-tab-icon"><ShoppingBag size={21} strokeWidth={1.8} />{cartCount > 0 && <i>{cartCount}</i>}</span><span>Bag</span>
       </NavLink>
       <NavLink to="/contact" className={({ isActive }) => `mobile-tab-link${isActive ? ' is-active' : ''}`}>
-        <MessageCircle size={21} strokeWidth={1.8} /><span>Help</span>
+        <span className="mobile-tab-icon"><MessageCircle size={21} strokeWidth={1.8} /></span><span>Help</span>
       </NavLink>
     </nav>
   );
@@ -569,22 +571,109 @@ function Wholesale({ onSubmit }) {
 }
 
 function WhereToBuy() {
-  usePageMeta('Where to buy Dreams Sanitary Panties', 'Find Dreams Sanitary Panties at Best Baby Shop Nairobi and the Dreams Head Office in Nairobi CBD.');
+  const [query, setQuery] = useState('');
+  const [county, setCounty] = useState('');
+  const [type, setType] = useState('');
+  const [showAllResults, setShowAllResults] = useState(false);
+  useEffect(() => {
+    setShowAllResults(false);
+  }, [query, county, type]);
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const filteredStockists = stockists.filter((stockist) => {
+    const matchesQuery = !normalizedQuery
+      || `${stockist.name} ${stockist.county} ${stockist.town} ${stockist.type}`.toLocaleLowerCase().includes(normalizedQuery);
+    const matchesCounty = !county || stockist.county === county;
+    const matchesType = !type || stockist.type === type;
+    return matchesQuery && matchesCounty && matchesType;
+  });
+  const visibleStockists = county || showAllResults ? filteredStockists : filteredStockists.slice(0, 6);
+  const groupedStockists = visibleStockists.reduce((groups, stockist) => {
+    const groupKey = `${stockist.county}|${stockist.town}`;
+    if (!groups[groupKey]) groups[groupKey] = { county: stockist.county, town: stockist.town, network: stockist.network, outlets: [] };
+    groups[groupKey].outlets.push(stockist);
+    return groups;
+  }, {});
+  const hasFilters = Boolean(query || county || type);
+  const countyCounts = stockistCounties.map((item) => ({
+    name: item,
+    count: retailStockists.filter((stockist) => stockist.county === item).length,
+  }));
+  const clearFilters = () => {
+    setQuery('');
+    setCounty('');
+    setType('');
+    setShowAllResults(false);
+  };
+  usePageMeta('Where to buy Dreams Sanitary Panties', 'Search Dreams retail stockists and DEFWE distribution locations across Kenya by outlet, town, county or shop type.');
   return <main id="main" className="where-to-buy-page">
-    <section className="stockist-marquee">
-      <span className="eyebrow">WHERE TO FIND US</span>
-      <h1>Find Dreams in Nairobi</h1>
-      <p>Our confirmed in-person locations.</p>
-      <div className="confirmed-locations" aria-label="Confirmed Dreams locations">
-        <article className="confirmed-location">
-          <span className="confirmed-location-icon"><MapPin size={22} /></span>
-          <div><span className="eyebrow">BABY SHOP</span><h2>Best Baby Shop</h2><p>Nairobi</p></div>
-        </article>
-        <article className="confirmed-location">
-          <span className="confirmed-location-icon"><MapPin size={22} /></span>
-          <div><span className="eyebrow">DREAMS</span><h2>Dreams Head Office</h2><p>Nairobi CBD</p></div>
-        </article>
+    <section className="shop-first-hero">
+      <div className="shop-first-copy">
+        <span className="eyebrow"><span className="shop-first-dot" /> SHOP DIRECT FROM DREAMS</span>
+        <h1>Comfort, delivered <em>to you.</em></h1>
+        <p>Choose your size and order Dreams online, with delivery available across Kenya.</p>
+        <div className="shop-first-actions">
+          <Link className="button button-dark" to="/shop">Shop Dreams online <ArrowRight size={17} /></Link>
+          <a className="shop-first-find" href="#stockist-finder">Rather shop nearby? <span>Find a stockist <ArrowDown size={14} /></span></a>
+        </div>
+        <div className="shop-first-note"><span>10</span><p>individually sealed panties in every pack</p></div>
       </div>
+      <div className="shop-first-image">
+        <img src="/images/12.jpeg" alt="Dreams customers holding sanitary panty packs" />
+        <span className="shop-first-image-caption"><Sparkles size={14} /> Comfort you can trust</span>
+      </div>
+    </section>
+    <section className="stockist-network section-shell" aria-label="Dreams distribution network">
+      <div><span className="network-number">{stockistCounties.length}</span><span className="network-label">counties</span></div>
+      <span className="network-divider" aria-hidden="true" />
+      <div><span className="network-number">{retailStockists.length}</span><span className="network-label">retail stockists</span></div>
+      <span className="network-divider" aria-hidden="true" />
+      <div><span className="network-number">{defweLocations.length}</span><span className="network-label">DEFWE locations</span></div>
+    </section>
+    <section className="stockist-directory section-shell" id="stockist-finder" aria-labelledby="stockist-directory-title">
+      <div className="stockist-directory-heading">
+        <div><span className="eyebrow">SHOP IN PERSON</span><h2 id="stockist-directory-title">Find a shop <em>nearby.</em></h2></div>
+        <p>Search by name, or tap a county to see nearby locations.</p>
+      </div>
+      <form className="stockist-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <Search size={19} aria-hidden="true" />
+        <label className="sr-only" htmlFor="stockist-search">Search by shop, town or county</label>
+        <input id="stockist-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Town, county or shop name" />
+        {query && <button className="stockist-search-clear" type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={17} /></button>}
+      </form>
+      {hasFilters && <label className="stockist-active-county">County
+        <select aria-label="Filter by county" value={county} onChange={(event) => setCounty(event.target.value)}>
+          <option value="">All counties &amp; networks</option>
+          {stockistCounties.map((item) => <option key={item} value={item}>{item}</option>)}
+          <option value="DEFWE network">DEFWE network</option>
+        </select>
+      </label>}
+      <div className="stockist-type-filters" role="group" aria-label="Filter by outlet type">
+        {[['', 'All'], ['Baby Shop', 'Baby shops'], ['Supermarket', 'Supermarkets'], ['Textile Shop', 'Textile shops']].map(([value, label]) => (
+          <button key={label} type="button" className={type === value ? 'is-selected' : ''} aria-pressed={type === value} onClick={() => setType(value)}>{label}</button>
+        ))}
+      </div>
+      {!hasFilters && <div className="county-picker">
+        {countyCounts.map(({ name, count }) => <button key={name} type="button" className={county === name ? 'is-selected' : ''} aria-pressed={county === name} onClick={() => setCounty((current) => current === name ? '' : name)}><span>{name.replace(' County', '')}</span><small>{count} {count === 1 ? 'shop' : 'shops'}</small><ArrowRight size={14} /></button>)}
+        <button type="button" className={county === 'DEFWE network' ? 'is-selected county-picker-defwe' : 'county-picker-defwe'} aria-pressed={county === 'DEFWE network'} onClick={() => setCounty((current) => current === 'DEFWE network' ? '' : 'DEFWE network')}><span>DEFWE network</span><small>{defweLocations.length} locations</small><ArrowRight size={14} /></button>
+      </div>}
+      {hasFilters && <div className="stockist-results">
+        <div className="stockist-results-heading"><p aria-live="polite">{filteredStockists.length ? <><b>{filteredStockists.length}</b> {filteredStockists.length === 1 ? 'match' : 'matches'}{county && county !== 'DEFWE network' ? ` in ${county.replace(' County', '')}` : ''}</> : 'No matches found'}</p><button type="button" onClick={clearFilters}>Clear filters <X size={14} /></button></div>
+        {Object.keys(groupedStockists).length ? <div className="stockist-results-list">
+          {Object.values(groupedStockists).map((group) => (
+            <section className="stockist-result-town" key={`${group.county}|${group.town}`} aria-label={`${group.town}, ${group.county}`}>
+              <div className="stockist-result-town-heading"><MapPin size={15} /><h3>{group.town}</h3><span>{group.network === 'DEFWE' ? 'DEFWE' : group.county.replace(' County', '')}</span></div>
+              <div className="stockist-result-outlets">
+                {group.outlets.map((stockist, index) => <article className="stockist-result-outlet" key={`${group.county}|${stockist.name}|${index}`}><span className="stockist-result-outlet-icon"><Store size={16} /></span><div><h4>{stockist.name}</h4><span>{stockist.type}</span></div></article>)}
+              </div>
+            </section>
+          ))}
+          {!county && !showAllResults && filteredStockists.length > visibleStockists.length && <button className="stockist-show-more" type="button" onClick={() => setShowAllResults(true)}>Show all {filteredStockists.length} matches <ArrowDown size={15} /></button>}
+        </div> : <div className="stockist-no-results"><p>Try a different shop name, town or county.</p><button type="button" onClick={clearFilters}>See all counties</button></div>}
+      </div>}
+    </section>
+    <section className="stockist-partner">
+      <div><span className="eyebrow">GROW WITH DREAMS</span><h2>Would you like to become a <em>stockist?</em></h2><p>We’d love to hear from retailers, baby shops, supermarkets and textile stores across Kenya.</p></div>
+      <a className="button button-light" href={`${whatsappUrl}?text=${encodeURIComponent('Hello, I am interested in becoming a Dreams stockist.')}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Chat with us on WhatsApp <ArrowUpRight size={16} /></a>
     </section>
   </main>;
 }
