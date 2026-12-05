@@ -29,7 +29,7 @@ test('only accepts a completed payment whose provider details match the order', 
     ResultCode: '200',
     TransactionStatus: 'Completed',
     TransactionCode: '0',
-    TransactionID: 'SOFTPID123',
+    TransactionID: 'MPESA-TRANSACTION-456',
     TransactionReference: 'DR-ORDER-1',
     TransactionAmount: '750',
     TransactionReceipt: 'QWE123ASD',
@@ -38,15 +38,18 @@ test('only accepts a completed payment whose provider details match the order', 
 
   assert.deepEqual(verifyMegaPayTransactionStatus(status, payment), {
     status: 'completed',
-    transactionId: 'SOFTPID123',
+    transactionId: 'MPESA-TRANSACTION-456',
+    receipt: 'QWE123ASD',
+  });
+  const statusWithoutTransactionId = { ...status };
+  delete statusWithoutTransactionId.TransactionID;
+  assert.deepEqual(verifyMegaPayTransactionStatus(statusWithoutTransactionId, payment), {
+    status: 'completed',
+    transactionId: 'QWE123ASD',
     receipt: 'QWE123ASD',
   });
   assert.throws(
     () => verifyMegaPayTransactionStatus({ ...status, TransactionAmount: '1' }, payment),
-    /could not be verified/,
-  );
-  assert.throws(
-    () => verifyMegaPayTransactionStatus({ ...status, TransactionID: 'OTHER' }, payment),
     /could not be verified/,
   );
   assert.throws(
@@ -64,6 +67,24 @@ test('only accepts a completed payment whose provider details match the order', 
       ResultDesc: 'Cancelled by user',
     }, payment),
     { status: 'cancelled', reason: 'Cancelled by user' },
+  );
+  assert.deepEqual(
+    verifyMegaPayTransactionStatus({
+      ...status,
+      TransactionStatus: 'Failed',
+      TransactionCode: '2001',
+      ResultDesc: 'Success. Request accepted for processing',
+    }, payment),
+    { status: 'failed', reason: 'Failed (code 2001)' },
+  );
+  assert.deepEqual(
+    verifyMegaPayTransactionStatus({
+      ...status,
+      TransactionStatus: 'Failed',
+      TransactionCode: '1032',
+      ResultDesc: 'Success. Request accepted for processing',
+    }, payment),
+    { status: 'cancelled', reason: 'M-Pesa payment was cancelled.' },
   );
 });
 

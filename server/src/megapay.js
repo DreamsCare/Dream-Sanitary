@@ -101,6 +101,9 @@ export function isMegaPayCancellation(responseCode, description = '') {
 
 export function verifyMegaPayTransactionStatus(status, payment) {
   const amount = Number(status?.TransactionAmount);
+  const transactionStatus = String(status?.TransactionStatus || '').toLowerCase();
+  const transactionCode = String(status?.TransactionCode ?? '');
+  const resultDescription = String(status?.ResultDesc || '');
   let phone;
   try {
     phone = normalizeKenyanPhone(String(status?.Msisdn || ''));
@@ -108,7 +111,6 @@ export function verifyMegaPayTransactionStatus(status, payment) {
     throw new Error('MegaPay transaction phone number did not match the order.');
   }
   if (String(status?.ResultCode) !== '200'
-    || status?.TransactionID !== payment.transaction_request_id
     || status?.TransactionReference !== payment.reference
     || !Number.isSafeInteger(amount)
     || amount !== payment.amount
@@ -116,27 +118,35 @@ export function verifyMegaPayTransactionStatus(status, payment) {
     throw new Error('MegaPay transaction details could not be verified.');
   }
 
-  const transactionStatus = String(status.TransactionStatus || '').toLowerCase();
+  const transactionDescription = `${transactionStatus} ${transactionCode} ${resultDescription}`;
+  if (isMegaPayCancellation(transactionCode, transactionDescription)) {
+    const reason = /cancel/i.test(transactionDescription)
+      ? String(status.TransactionStatus || status.ResultDesc)
+      : 'M-Pesa payment was cancelled.';
+    return { status: 'cancelled', reason: reason.slice(0, 500) };
+  }
   if (transactionStatus === 'completed' && String(status.TransactionCode) === '0') {
-    if (typeof status.TransactionReceipt !== 'string' || !status.TransactionReceipt.trim()) {
+    const receipt = typeof status.TransactionReceipt === 'string'
+      ? status.TransactionReceipt.trim()
+      : '';
+    if (!receipt) {
       throw new Error('MegaPay has not returned a payment receipt yet.');
     }
+    const transactionId = typeof status.TransactionID === 'string' && status.TransactionID.trim()
+      ? status.TransactionID.trim()
+      : receipt;
     return {
       status: 'completed',
-      transactionId: status.TransactionID,
-      receipt: status.TransactionReceipt.trim(),
+      transactionId,
+      receipt,
     };
   }
-  if (transactionStatus.includes('cancel')) {
-    return {
-      status: 'cancelled',
-      reason: String(status.ResultDesc || status.TransactionStatus).slice(0, 500),
-    };
-  }
-  if (['failed', 'expired', 'declined'].includes(transactionStatus)) {
+  if (/pending|processing|initiated|queued|accepted|in progress/.test(transactionStatus)) return null;
+  if (/failed|expired|declined|rejected|wrong pin|incorrect pin|invalid pin|insufficient|timeout|error/.test(transactionDescription)
+    || (transactionCode && transactionCode !== '0')) {
     return {
       status: 'failed',
-      reason: String(status.ResultDesc || status.TransactionStatus).slice(0, 500),
+      reason: `${status.TransactionStatus || 'M-Pesa payment failed'}${transactionCode && transactionCode !== '0' ? ` (code ${transactionCode})` : ''}`.slice(0, 500),
     };
   }
   return null;

@@ -4,6 +4,93 @@ let transporter;
 let processing = false;
 let queuePool;
 const businessEmail = () => process.env.EMAIL_TO?.trim();
+const websiteUrl = 'https://dreamsanitary.com';
+const logoUrl = `${websiteUrl}/images/Dreams%20Santary%20Icon%20without%20BG.png`;
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+function renderEmailLine(line) {
+  const product = line.match(/^(.+) \(([^()]+)\) x (\d+) @ (KSh [\d,]+) each: (KSh [\d,]+)$/);
+  if (product) {
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:#fbf7f4;border-radius:10px"><tr><td style="padding:13px 15px;color:#42152f;font-size:14px;font-weight:700">${escapeHtml(product[1])} <span style="color:#77716c;font-size:12px;font-weight:400">(${escapeHtml(product[2])})</span><br><span style="color:#77716c;font-size:11px;font-weight:400">${escapeHtml(product[3])} x ${escapeHtml(product[4])} each</span></td><td align="right" style="padding:13px 15px;color:#712247;font-size:14px;font-weight:700;white-space:nowrap">${escapeHtml(product[5])}</td></tr></table>`;
+  }
+
+  const field = line.match(/^([^:]{1,36}):\s*(.*)$/);
+  if (field) {
+    const [, label, value] = field;
+    const emphasized = ['Order reference', 'Payment status', 'Total'].includes(label);
+    const background = label === 'Payment status' ? '#f0dfdf' : emphasized ? '#fbf7f4' : 'transparent';
+    const labelStyle = `padding:8px 10px;color:#77716c;font-size:11px;${emphasized ? 'font-weight:700;' : ''}`;
+    const valueStyle = `padding:8px 10px;color:${label === 'Total' ? '#712247' : '#24211f'};font-size:${label === 'Total' ? '15px' : '12px'};font-weight:${emphasized ? '700' : '500'};text-align:right;overflow-wrap:anywhere`;
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 3px;background:${background};border-radius:7px"><tr><td style="${labelStyle}">${escapeHtml(label)}</td><td style="${valueStyle}">${escapeHtml(value)}</td></tr></table>`;
+  }
+
+  return `<p style="margin:0 0 12px;color:#514a46;font-size:14px;line-height:1.75;overflow-wrap:anywhere">${escapeHtml(line)}</p>`;
+}
+
+export function renderBrandedEmail(subject, text) {
+  const safeSubject = escapeHtml(subject);
+  const lines = String(text).split(/\r?\n/);
+  const preheader = escapeHtml(lines.find((line) => line.trim()) || subject);
+  const body = lines.map((line) => line.trim()
+    ? renderEmailLine(line.trim())
+    : '<div style="height:8px;line-height:8px">&nbsp;</div>').join('');
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${safeSubject}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f7f4ef;font-family:Arial,Helvetica,sans-serif;color:#24211f">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${preheader}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f4ef">
+      <tr><td align="center" style="padding:28px 12px">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fffefa;border:1px solid #ded8d1;border-radius:16px;overflow:hidden">
+          <tr><td style="padding:24px 28px;background:#42152f">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="padding-right:13px"><a href="${websiteUrl}" style="text-decoration:none"><img src="${logoUrl}" width="48" height="48" alt="Dreams" style="display:block;width:48px;height:48px;border:0;border-radius:50%;background:#fffefa;object-fit:contain"></a></td>
+                <td style="color:#fffefa">
+                  <a href="${websiteUrl}" style="color:#fffefa;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;letter-spacing:3px">DREAMS</a>
+                  <div style="margin-top:4px;color:#f0dfdf;font-size:9px;letter-spacing:2px">SANITARY PANTIES</div>
+                </td>
+              </tr>
+            </table>
+            <div style="margin-top:18px;color:#e3c36d;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Comfort you can trust</div>
+          </td></tr>
+          <tr><td style="padding:30px 28px 10px">
+            <div style="margin-bottom:9px;color:#9a687c;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase">A little note from Dreams</div>
+            <h1 style="margin:0;color:#42152f;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:600;line-height:1.3">${safeSubject}</h1>
+          </td></tr>
+          <tr><td style="padding:14px 28px 26px">
+            ${body}
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 8px">
+              <tr><td align="center" style="border-radius:7px;background:#712247">
+                <a href="${websiteUrl}/shop" style="display:inline-block;padding:13px 22px;color:#fffefa;font-size:12px;font-weight:700;letter-spacing:.4px;text-decoration:none">Visit the Dreams website</a>
+              </td></tr>
+            </table>
+            <p style="margin:10px 0 0;color:#77716c;font-size:12px;line-height:1.6">We would love to welcome you back whenever you need a little care.</p>
+          </td></tr>
+          <tr><td style="padding:20px 28px;background:#fbf7f4;border-top:1px solid #ded8d1">
+            <p style="margin:0 0 7px;color:#42152f;font-family:Georgia,'Times New Roman',serif;font-size:15px">Here for you, always.</p>
+            <p style="margin:0;color:#77716c;font-size:11px;line-height:1.8">Questions? <a href="mailto:care@dreamsanitary.com" style="color:#712247;text-decoration:underline">Email Dreams Support</a> or <a href="https://wa.me/254722212212" style="color:#712247;text-decoration:underline">chat with us on WhatsApp</a>.<br><a href="${websiteUrl}" style="color:#712247;text-decoration:underline">dreamsanitary.com</a> · Kenya</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`;
+}
 
 export function assertEmailConfiguration() {
   const missing = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'EMAIL_TO']
@@ -98,6 +185,7 @@ async function processEmailQueue() {
           replyTo: message.reply_to || undefined,
           subject: message.subject,
           text: message.body,
+          html: renderBrandedEmail(message.subject, message.body),
         });
         await queuePool.query('DELETE FROM email_outbox WHERE id = $1', [message.id]);
       } catch (error) {

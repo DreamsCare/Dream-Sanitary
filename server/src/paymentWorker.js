@@ -2,8 +2,7 @@ import { enqueueEmail, getBusinessEmail, notifyEmailWorker } from './email.js';
 import { deliveryZones } from './delivery.js';
 import { enqueuePaymentOutcomeEmails, formatDeliveryDetails, formatOrderSummary } from './orderEmails.js';
 import {
-  getMegaPayTransactionStatus, isMegaPayCancellation, normalizeKenyanPhone,
-  verifyMegaPayTransactionStatus,
+  getMegaPayTransactionStatus, normalizeKenyanPhone, verifyMegaPayTransactionStatus,
 } from './megapay.js';
 
 let pool;
@@ -18,7 +17,7 @@ function callbackIdentityMatches(callback, payment) {
   } catch {
     return false;
   }
-  return callback.TransactionID === payment.transaction_request_id
+  return Boolean(String(callback.TransactionID || '').trim())
     && callback.TransactionReference === payment.reference
     && Number.isSafeInteger(amount)
     && amount === payment.amount
@@ -205,18 +204,8 @@ async function processCallback(payment) {
     return;
   }
 
-  const callbackCode = Number(callback.ResponseCode);
-  if (!Number.isInteger(callbackCode)) {
+  if (!Number.isInteger(Number(callback.ResponseCode))) {
     await retryCallback(payment, new Error('MegaPay callback had an invalid response code.'));
-    return;
-  }
-  if (callbackCode !== 0) {
-    const responseDescription = String(callback.ResponseDescription || 'M-Pesa payment was not completed.');
-    await finalizePayment(payment, {
-      status: isMegaPayCancellation(callbackCode, responseDescription) ? 'cancelled' : 'failed',
-      transactionId: callback.TransactionID,
-      reason: responseDescription.slice(0, 500),
-    });
     return;
   }
 

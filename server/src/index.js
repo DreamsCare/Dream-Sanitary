@@ -231,9 +231,9 @@ async function enqueueOrderReceivedEmails(
       paymentStatus === 'completed'
         ? 'MegaPay has verified your payment.'
         : paymentStatus === 'failed'
-          ? 'The M-Pesa payment did not complete. Please contact Dreams with your order reference if you need help.'
+          ? `The M-Pesa payment did not complete. Please contact Dreams Support at ${getBusinessEmail()} with your order reference.`
           : requestUncertain
-            ? `We could not confirm whether an M-Pesa STK prompt was sent to ${orderDetails.phone}. Check your phone and do not submit the order again while we wait for MegaPay's result.`
+            ? 'We could not confirm whether an M-Pesa prompt was sent. Check your phone; if it appears, enter your PIN. Do not submit another order while we check the payment.'
             : `We sent an M-Pesa STK prompt to ${orderDetails.phone}. Enter your M-Pesa PIN on your phone to pay for your order.`,
       '',
       summary,
@@ -309,7 +309,15 @@ app.post('/api/orders', async (req, res, next) => {
       `SELECT o.order_number AS "orderNumber", o.subtotal, o.delivery_fee AS "deliveryFee",
               o.total, o.customer_phone AS phone,
               p.status AS "paymentStatus", p.transaction_request_id AS "transactionRequestId",
-              p.transaction_receipt AS "transactionReceipt"
+              p.transaction_receipt AS "transactionReceipt",
+              COALESCE(
+                (SELECT json_agg(json_build_object(
+                   'name', i.product_name, 'size', i.product_size, 'quantity', i.quantity,
+                   'unitPrice', i.unit_price, 'lineTotal', i.line_total
+                 ) ORDER BY i.product_size)
+                 FROM order_items i WHERE i.order_id = o.id),
+                '[]'::json
+              ) AS products
        FROM orders o
        JOIN payments p ON p.order_id = o.id
        WHERE o.checkout_key = $1
@@ -331,8 +339,8 @@ app.post('/api/orders', async (req, res, next) => {
         ...existingPayment,
         message: existingPayment.paymentStatus === 'pending'
           ? transactionRequestId
-            ? 'An M-Pesa request is already in progress for this order. Check your phone; do not submit again.'
-            : 'We could not confirm whether the M-Pesa prompt was sent. Check your phone and do not submit again.'
+            ? 'The M-Pesa prompt was sent. Check your phone and enter your PIN to complete payment; do not submit the order again.'
+            : 'We could not confirm whether the M-Pesa prompt was sent. Check your phone; if it appears, enter your PIN. Do not submit another order.'
           : undefined,
       });
     }
@@ -458,7 +466,9 @@ app.post('/api/orders', async (req, res, next) => {
              WHERE id = $1`,
             [orderDetails.paymentId, error.transactionRequestId],
           );
-          await enqueueOrderReceivedEmails(client, orderDetails, { requestUncertain: true });
+          await enqueueOrderReceivedEmails(client, orderDetails, {
+            requestUncertain: !error.transactionRequestId,
+          });
         }
         await client.query('COMMIT');
         notifyEmailWorker();
@@ -470,7 +480,10 @@ app.post('/api/orders', async (req, res, next) => {
           total: orderDetails.total,
           paymentStatus: payment?.status || 'pending',
           phone: orderDetails.phone,
-          message: 'We could not confirm whether the M-Pesa prompt was sent. Check your phone and do not submit the order again; this page will keep checking payment status.',
+          products: orderDetails.products,
+          message: error.transactionRequestId
+            ? `An M-Pesa prompt was sent to ${orderDetails.phone}. Check your phone and enter your PIN to complete payment; this page will update when MegaPay verifies it.`
+            : 'We could not confirm whether the M-Pesa prompt was sent. Check your phone; if it appears, enter your PIN. Do not submit another order while we check the payment.',
         });
       } catch (updateError) {
         try {
@@ -557,6 +570,8 @@ app.post('/api/orders', async (req, res, next) => {
       total: orderDetails.total,
       paymentStatus: rows[0].status,
       phone: orderDetails.phone,
+      products: orderDetails.products,
+      message: `An M-Pesa prompt was sent to ${orderDetails.phone}. Check your phone and enter your PIN to complete payment; this page will update when MegaPay verifies it.`,
       transactionReceipt: rows[0].transactionReceipt,
     });
   } catch (error) {
@@ -589,6 +604,7 @@ app.post('/api/payments/megapay/callback', async (req, res, next) => {
     const body = req.body || {};
     const responseCode = Number(body.ResponseCode);
     const transactionId = text(body.TransactionID, 'Transaction ID', { required: true, max: 160 });
+    const callbackPayload = { ...body, TransactionID: transactionId };
     const reference = text(body.TransactionReference, 'Transaction reference', { required: true, max: 100 });
     const phone = normalizeKenyanPhone(String(body.Msisdn || ''));
     const amount = Number(body.TransactionAmount);
@@ -601,14 +617,12 @@ app.post('/api/payments/megapay/callback', async (req, res, next) => {
 
     const { rows } = await pool.query(
       `UPDATE payments
-       SET transaction_request_id = COALESCE(transaction_request_id, $2),
-           callback_payload = $3::jsonb, callback_retry_at = NOW(),
+       SET callback_payload = $2::jsonb, callback_retry_at = NOW(),
            callback_locked_at = NULL
        WHERE reference = $1 AND status = 'pending'
-         AND phone = $4 AND amount = $5
-         AND (transaction_request_id IS NULL OR transaction_request_id = $2)
+         AND phone = $3 AND amount = $4
        RETURNING id`,
-      [reference, transactionId, JSON.stringify(body), phone, amount],
+      [reference, JSON.stringify(callbackPayload), phone, amount],
     );
     if (!rows.length) {
       const { rows: [existing] } = await pool.query(
@@ -635,7 +649,16 @@ app.get('/api/payments/:orderNumber', async (req, res, next) => {
       `SELECT o.order_number AS "orderNumber", o.subtotal,
               o.delivery_fee AS "deliveryFee", o.total,
               p.status AS "paymentStatus",
-              p.transaction_receipt AS "transactionReceipt"
+              p.transaction_receipt AS "transactionReceipt",
+              p.transaction_request_id IS NOT NULL AS "requestTracked",
+              COALESCE(
+                (SELECT json_agg(json_build_object(
+                   'name', i.product_name, 'size', i.product_size, 'quantity', i.quantity,
+                   'unitPrice', i.unit_price, 'lineTotal', i.line_total
+                 ) ORDER BY i.product_size)
+                 FROM order_items i WHERE i.order_id = o.id),
+                '[]'::json
+              ) AS products
        FROM orders o
        JOIN payments p ON p.order_id = o.id
        WHERE o.order_number = $1`,
@@ -643,7 +666,15 @@ app.get('/api/payments/:orderNumber', async (req, res, next) => {
     );
     if (!payment) return res.status(404).json({ error: 'Payment was not found.' });
     res.set('Cache-Control', 'no-store');
-    res.json(payment);
+    const { requestTracked, ...paymentDetails } = payment;
+    res.json({
+      ...paymentDetails,
+      ...(payment.paymentStatus === 'pending' ? {
+        message: requestTracked
+          ? 'The M-Pesa prompt was sent. Check your phone and enter your PIN to complete payment; this page will update when MegaPay verifies it.'
+          : 'We could not confirm whether the M-Pesa prompt was sent. Check your phone; if it appears, enter your PIN. Do not submit another order while we check the payment.',
+      } : {}),
+    });
   } catch (error) {
     if (error instanceof Error && !('code' in error)) return res.status(400).json({ error: error.message });
     next(error);

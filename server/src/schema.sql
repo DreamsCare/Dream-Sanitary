@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-UPDATE products SET active = FALSE WHERE id = 'dreams-sm-test';
+UPDATE products SET active = FALSE WHERE id IN ('dreams-sm-test', 'dreams-ml-test');
 
 CREATE TABLE IF NOT EXISTS orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

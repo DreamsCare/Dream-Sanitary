@@ -69,4 +69,5 @@ test('payment cancellation queues complete notifications for customer and busine
     assert.match(body, /Total: KSh 1,800/);
     assert.match(body, /Nairobi, Nairobi, Westlands, ABC Place/);
   }
+  assert.match(messages[1][3], /Please contact Dreams Support at team@example\.test/);
 });

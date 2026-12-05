@@ -785,20 +785,31 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       <p>{paymentComplete
         ? `Your M-Pesa payment for order ${order.orderNumber} has been verified.`
         : paymentCancelled
-          ? `The M-Pesa request for order ${order.orderNumber} was cancelled. This order is cancelled and is not marked as paid. You can place a new order to try again.`
+          ? `The M-Pesa prompt for order ${order.orderNumber} was cancelled, so the payment could not be completed.`
           : paymentFailed
-            ? `Payment for order ${order.orderNumber} was not completed. No order has been marked as paid. You can try placing the order again.`
+            ? `Payment for order ${order.orderNumber} could not be completed. This may happen if the PIN was incorrect or the prompt was cancelled.`
             : order.message || `We sent an M-Pesa STK prompt to ${order.phone}. Enter your M-Pesa PIN on your phone. This page will update when the payment is verified.`}</p>
       {order.transactionReceipt && <p className="success-payment-note">M-Pesa receipt: <strong>{order.transactionReceipt}</strong></p>}
+      {order.products?.length > 0 && <div className="checkout-order-lines" aria-label="Order items">
+        {order.products.map((product) => <div className="checkout-order-line" key={`${product.name}-${product.size}`}>
+          <span>{product.name} · {product.size} × {product.quantity}<small>{money(product.unitPrice)} each</small></span>
+          <strong>{money(product.lineTotal)}</strong>
+        </div>)}
+      </div>}
       {order.subtotal !== undefined && <div className="checkout-receipt-summary">
         <p><span>Products subtotal</span><strong>{money(order.subtotal)}</strong></p>
         <p><span>Delivery</span><strong>{order.deliveryFee ? money(order.deliveryFee) : 'Free'}</strong></p>
         <p className="receipt-total"><span>Total</span><strong>{money(order.total)}</strong></p>
       </div>}
       {paymentComplete && <p className="success-payment-note">Expected delivery: 1–2 business days.</p>}
-      {!paymentComplete && !paymentFailed && !paymentCancelled && status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
+      {(paymentFailed || paymentCancelled) && <p className="success-payment-note">
+        Please contact Dreams Support and quote this order reference: <a href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Payment help for ${order.orderNumber}`)}`}>{supportEmail}</a>.
+      </p>}
+      {!paymentComplete && !paymentFailed && !paymentCancelled && status.kind === 'error' && status.text && <p className="form-status error" role="status">{status.text}</p>}
       <p className="success-payment-note">Order reference: <strong>{order.orderNumber}</strong></p>
-      <Link to="/shop" className="button button-dark">{paymentFailed || paymentCancelled ? 'Try another order' : 'Continue exploring'} <ArrowRight size={16} /></Link>
+      {paymentFailed || paymentCancelled
+        ? <a href={`mailto:${supportEmail}?subject=${encodeURIComponent(`Payment help for ${order.orderNumber}`)}`} className="button button-dark">Contact Dreams Support <Mail size={16} /></a>
+        : <Link to="/shop" className="button button-dark">Continue exploring <ArrowRight size={16} /></Link>}
     </main>;
   }
   if (!cartItems.length) return <main id="main" className="empty-cart"><span className="eyebrow">YOUR DREAMS BAG</span><div className="empty-bag-icon"><ShoppingBag size={26} /></div><h1>A little room<br />for <em>something good.</em></h1><p>Your bag is waiting for the right fit.</p><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={16} /></Link></main>;

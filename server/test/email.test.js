@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertEmailConfiguration } from '../src/email.js';
+import { assertEmailConfiguration, renderBrandedEmail } from '../src/email.js';
+
+test('renders a branded, escaped HTML email with a website call to action', () => {
+  const html = renderBrandedEmail(
+    'Order confirmed: DR-ORDER-1',
+    'Hello <img src=x onerror=alert(1)>\n\nDreams M/L Test Order (Not for Retail) (M/L) x 1 @ KSh 1 each: KSh 1\nTotal: KSh 1',
+  );
+
+  assert.match(html, /DREAMS/);
+  assert.match(html, /background:#42152f/);
+  assert.match(html, /Visit the Dreams website/);
+  assert.match(html, /Dreams M\/L Test Order \(Not for Retail\)/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /<img src=x onerror=/i);
+  assert.match(html, /href="https:\/\/dreamsanitary\.com\/shop"/);
+});
 
 test('Gmail port 587 uses STARTTLS rather than implicit TLS', () => {
   const keys = [

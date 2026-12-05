@@ -50,11 +50,11 @@ The Express server serves `client/dist` after the frontend is built. For Netlify
 
 - Responsive React storefront with product details, cart and M-Pesa STK checkout through MegaPay.
 - Express API with product catalogue, contact/wholesale enquiries, MegaPay payment initiation, webhook verification and payment-status endpoints.
-- SMTP email notifications for contact and wholesale enquiries, newsletter subscribers, order receipts and payment updates. After an STK request is accepted, the customer and business receive the complete order summary and pending-payment status. Both parties receive a payment confirmation only after MegaPay verifies payment, or a failure/cancellation notice if it does not complete.
+- Branded HTML emails with a plain-text fallback for contact and wholesale enquiries, newsletter subscribers, order receipts and payment updates. After an STK request is accepted, the customer and business receive the complete order summary and pending-payment status. Both parties receive a payment confirmation only after MegaPay verifies payment, or a failure/cancellation notice if it does not complete.
 - M-Pesa payments are initiated server-side, and orders remain awaiting payment until MegaPay's transaction status is verified. Confirmed cancellations are stored as `cancelled`/`payment_cancelled` and shown distinctly at checkout; failed or cancelled STK requests never mark orders paid.
 - PostgreSQL schema for catalogue entries, orders, order items, payments, newsletter subscribers and enquiries.
 - Product imagery supplied in `Dreams Sanitary Images`.
-- The temporary KSh 1 test product is currently disabled. Its catalogue row is deactivated on server startup while preserving any existing order history.
+- The temporary KSh 1 M/L test item has been removed. Its database catalogue row is deactivated on server startup while preserving existing order history.
 - Educational journal, FAQ, sizing, product-use, delivery, returns, privacy and terms pages.
 
 Checkout shows product line totals, delivery fee and the full order total before payment. The server calculates the delivery fee from the selected zone and requests M-Pesa payment for the server-calculated product subtotal plus delivery. Delivery fees are free in Nairobi CBD, KSh 300 in other Nairobi areas, KSh 350 in the listed Nairobi Metropolitan areas and KSh 400 elsewhere in Kenya. Expected delivery is 1–2 business days. The application never asks for or stores a customer's M-Pesa PIN.

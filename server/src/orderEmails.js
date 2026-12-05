@@ -58,8 +58,8 @@ export async function enqueuePaymentOutcomeEmails(queryable, order, status, reas
       `Hello ${order.name},`,
       '',
       cancelled
-        ? 'Your M-Pesa payment request was cancelled. The order has been cancelled and is not marked as paid.'
-        : 'Your M-Pesa payment did not complete. The order is not marked as paid. If you already entered your PIN, please contact Dreams with this order reference.',
+        ? `Your M-Pesa payment request was cancelled and the order was not completed. Please contact Dreams Support at ${getBusinessEmail()} with this order reference.`
+        : `Your M-Pesa payment did not complete and the order is not marked as paid. This can happen if the PIN was incorrect or the prompt was cancelled. Please contact Dreams Support at ${getBusinessEmail()} with this order reference.`,
       '',
       summary,
       '',
