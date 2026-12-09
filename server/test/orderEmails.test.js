@@ -6,7 +6,7 @@ import {
 
 const order = {
   orderNumber: 'DR-ORDER-1',
-  products: [{ name: 'Dreams S/M Sanitary Panties', size: 'S/M', quantity: 2, unitPrice: 750, lineTotal: 1500 }],
+  products: [{ name: 'Dreams S/M Period Panties', size: 'S/M', quantity: 2, unitPrice: 750, lineTotal: 1500 }],
   subtotal: 1500,
   deliveryZoneLabel: 'Other Nairobi',
   deliveryFee: 300,

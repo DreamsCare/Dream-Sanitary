@@ -147,7 +147,7 @@ async function finalizePayment(payment, result) {
           '',
           ...formatDeliveryDetails(orderDetails).split('\n'),
           '',
-          'Dreams Sanitary Panties',
+          'Dreams Period Panties',
         ].join('\n'),
       });
     } else {

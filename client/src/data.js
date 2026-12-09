@@ -3,13 +3,13 @@ export const products = [
     id: 'dreams-sm',
     slug: 's-m',
     size: 'S/M',
-    name: 'Dreams S/M Sanitary Panties',
+    name: 'Dreams S/M Period Panties',
     shortName: '10 individually sealed',
     price: 750,
     image: '/images/S_M (1).png',
-    alt: 'Dreams S/M sanitary panties pack',
+    alt: 'Dreams S/M period panties pack',
     pack: '10 individually sealed pieces',
-    description: 'A pack of 10 individually sealed sanitary panties, designed for comfort, leak protection and everyday confidence.',
+    description: 'A pack of 10 individually sealed period panties, designed for comfort, leak protection and everyday confidence.',
     badge: '10 sealed pieces',
     details: ['Size S/M', '10 individually sealed panties', 'High waist comfort', 'Discreet leak protection'],
   },
@@ -17,13 +17,13 @@ export const products = [
     id: 'dreams-ml',
     slug: 'm-l',
     size: 'M/L',
-    name: 'Dreams M/L Sanitary Panties',
+    name: 'Dreams M/L Period Panties',
     shortName: 'High waist comfort',
     price: 800,
     image: '/images/M_L (1).png',
-    alt: 'Dreams M/L sanitary panties pack',
+    alt: 'Dreams M/L period panties pack',
     pack: '10 individually sealed pieces',
-    description: 'A pack of 10 individually sealed sanitary panties, with a soft, secure high waist for periods and postpartum care.',
+    description: 'A pack of 10 individually sealed period panties, with a soft, secure high waist for periods and postpartum care.',
     badge: '10 sealed pieces',
     details: ['Size M/L', '10 individually sealed panties', 'Soft, secure high waist', 'Periods and postpartum care'],
   },
@@ -31,13 +31,13 @@ export const products = [
     id: 'dreams-lxl',
     slug: 'l-xl',
     size: 'L/XL',
-    name: 'Dreams L/XL Sanitary Panties',
+    name: 'Dreams L/XL Period Panties',
     shortName: 'Comfortable coverage',
     price: 800,
     image: '/images/L_XL (2).png',
-    alt: 'Dreams L/XL sanitary panties pack',
+    alt: 'Dreams L/XL period panties pack',
     pack: '10 individually sealed pieces',
-    description: 'A pack of 10 individually sealed sanitary panties, with comfortable protection for fuller coverage and peace of mind.',
+    description: 'A pack of 10 individually sealed period panties, with comfortable protection for fuller coverage and peace of mind.',
     badge: '10 sealed pieces',
     details: ['Size L/XL', '10 individually sealed panties', 'High waist comfort', 'Comfortable fuller coverage'],
   },
@@ -128,20 +128,20 @@ export const stockistCounties = retailStockistGroups.map(({ county }) => county)
 
 export const articles = [
   {
-    slug: 'how-to-choose-sanitary-panties',
-    title: 'How to Choose Sanitary Panties',
+    slug: 'how-to-choose-period-panties',
+    title: 'How to Choose Period Panties',
     category: 'Choosing a product',
     description: 'A thoughtful checklist for comparing size, product information, intended use and disposal instructions.',
     sections: [
-      ['Start with the product information', 'Dreams packs contain 10 individually sealed sanitary panties. Review the product details and contact us if you need more information.'],
+      ['Start with the product information', 'Dreams packs contain 10 individually sealed period panties. Review the product details and contact us if you need more information.'],
       ['Use the Dreams size guide', 'Compare your hips and UK dress size with our indicative chart. If between sizes, choose the larger size for comfort and coverage.'],
       ['Consider fit and personal preference', 'Think about the fit and design you prefer. Product claims and features should be checked against the actual packaging.'],
       ['Read the instructions', 'Before use, review the instructions for wearing, removal and disposal. Do not flush disposable sanitary products.'],
     ],
   },
   {
-    slug: 'sanitary-panties-kenya',
-    title: 'Sanitary Panties in Kenya: What to Know Before Buying',
+    slug: 'period-panties-kenya',
+    title: 'Period Panties in Kenya: What to Know Before Buying',
     category: 'Buying guide',
     description: 'What to check when comparing sizes, pack quantities, prices and delivery information.',
     sections: [
@@ -152,8 +152,8 @@ export const articles = [
     ],
   },
   {
-    slug: 'disposable-sanitary-panties-vs-other-period-products',
-    title: 'Disposable Sanitary Panties vs Other Period Products',
+    slug: 'disposable-period-panties-vs-other-period-products',
+    title: 'Disposable Period Panties vs Other Period Products',
     category: 'Period care',
     description: 'A neutral guide to considering different menstrual products and their intended use.',
     sections: [
@@ -187,8 +187,8 @@ export const articles = [
     ],
   },
   {
-    slug: 'sanitary-panty-size-guide',
-    title: 'Understanding Sanitary Panty Sizes',
+    slug: 'period-panty-size-guide',
+    title: 'Understanding Period Panty Sizes',
     category: 'Sizing',
     description: 'How to use a size guide and what to do when you need more information.',
     sections: [
@@ -200,11 +200,11 @@ export const articles = [
 ];
 
 export const faqs = [
-  ['What are Dreams Sanitary Panties?', 'Dreams are disposable sanitary panties designed for comfort, discreet protection and peace of mind. Each panty is individually sealed.'],
+  ['What are Dreams Period Panties?', 'Dreams are disposable period panties designed for comfort, discreet protection and peace of mind. Each panty is individually sealed.'],
   ['Are they for periods or light leaks?', 'Dreams are designed for periods, heavy-flow days and nights, postpartum bleeding, and light leaks. Choose what feels right for your needs.'],
   ['Can I wear them like normal underwear?', 'Yes. Put them on like regular underwear. The soft, high-waist design is made to feel secure and comfortable.'],
   ['Are they disposable?', 'Yes. After use, roll up and wrap the panty, then put it in a bin. Do not flush it.'],
-  ['How many come in one pack?', 'Each pack contains 10 individually sealed sanitary panties.'],
+  ['How many come in one pack?', 'Each pack contains 10 individually sealed period panties.'],
   ['What sizes are available?', 'S/M, M/L and L/XL. The size guide includes an indicative hip and UK dress-size range for each option. If between sizes, choose the larger size for comfort and coverage.'],
   ['Do you offer wholesale?', 'Yes. We welcome enquiries from pharmacies, supermarkets, retailers, distributors and women’s health partners. Wholesale cartons contain 24 packs.'],
   ['Where do you deliver?', 'We deliver across Kenya. Select your delivery zone and enter the full delivery address during checkout.'],
@@ -218,7 +218,7 @@ export const faqs = [
 
 export const pageContent = {
   about: {
-    title: 'About Dreams Sanitary Panties',
+    title: 'About Dreams Period Panties',
     intro: 'Dreams was created by our family after we experienced the stress of leaks, stained clothes, sleepless nights and not feeling fully protected during our periods. As sisters, with the support of our parents, we wanted to create something that gives women peace of mind, comfort, confidence and dignity.',
     sections: [
       ['Made by women who understand', '“This was made for me, by people who understand what I go through.” Dreams exists to support women through real life, from first periods to motherhood, postpartum recovery and beyond.'],
@@ -228,7 +228,7 @@ export const pageContent = {
     ],
   },
   'how-it-works': {
-    title: 'How Dreams Sanitary Panties Work',
+    title: 'How Dreams Period Panties Work',
     intro: 'Dreams are designed to be simple to wear and easy to dispose of. Every panty comes individually sealed.',
     sections: [
       ['01 — Wear', 'Put on Dreams like normal underwear. The soft, secure, high-waist fit is designed to stay in place.'],
@@ -249,7 +249,7 @@ export const pageContent = {
   },
   'postpartum-care': {
     title: 'Postpartum Care & Personal Care Choices',
-    intro: 'Dreams sanitary panties are designed to support women through periods and postpartum care. Personal recovery needs differ, so follow the advice of your maternity-care professional.',
+    intro: 'Dreams period panties are designed to support women through periods and postpartum care. Personal recovery needs differ, so follow the advice of your maternity-care professional.',
     sections: [
       ['Consider your individual needs', 'Think about intended use, manufacturer’s instructions, fit, comfort and your recovery needs.'],
       ['Designed with care', 'Dreams are designed to support women through periods and postpartum care with a soft, secure high-waist fit. Choose the size that feels right for you.'],
@@ -291,7 +291,7 @@ export const pageContent = {
   },
   terms: {
     title: 'Terms & Conditions',
-    intro: 'These terms govern the use of the Dreams Sanitary Panties website and online M-Pesa payments. Final terms should be reviewed and approved by the business.',
+    intro: 'These terms govern the use of the Dreams Period Panties website and online M-Pesa payments. Final terms should be reviewed and approved by the business.',
     sections: [
       ['Product information', 'We aim to provide accurate product descriptions, images, prices and availability. Product prices are shown in Kenyan shillings.'],
       ['Pricing and orders', 'Checkout displays the products subtotal, delivery charge and full total before payment. The M-Pesa STK prompt requests that full total. An order is marked paid only after MegaPay confirms the transaction.'],

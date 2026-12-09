@@ -65,7 +65,7 @@ export async function enqueuePaymentOutcomeEmails(queryable, order, status, reas
       '',
       ...deliveryDetails.split('\n'),
       '',
-      'Dreams Sanitary Panties',
+      'Dreams Period Panties',
     ].join('\n'),
   });
 }

@@ -54,10 +54,10 @@ function setMetaTag(attribute, key, content) {
 function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
   const { pathname } = useLocation();
   useEffect(() => {
-    const pageTitle = title ? `${title} | Dreams Sanitary Panties` : 'Dreams Sanitary Panties Kenya | Comfort You Can Trust';
+    const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Comfort You Can Trust';
     const pageDescription = description || (title
-      ? `${title}. Explore Dreams sanitary panties, product information and customer support in Kenya.`
-      : 'Discover Dreams sanitary panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+      ? `${title}. Explore Dreams period panties, product information and customer support in Kenya.`
+      : 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
     const canonicalPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
     const canonicalUrl = new URL(canonicalPath, siteUrl).href;
     const socialImage = `${siteUrl}/images/Home%20page.jpeg`;
@@ -66,7 +66,7 @@ function usePageMeta(title, description, { noindex = false, structuredData } = {
     setMetaTag('name', 'description', pageDescription);
     setMetaTag('name', 'robots', noindex ? 'noindex, follow' : 'index, follow');
     setMetaTag('property', 'og:type', 'website');
-    setMetaTag('property', 'og:site_name', 'Dreams Sanitary Panties');
+    setMetaTag('property', 'og:site_name', 'Dreams Period Panties');
     setMetaTag('property', 'og:title', pageTitle);
     setMetaTag('property', 'og:description', pageDescription);
     setMetaTag('property', 'og:url', canonicalUrl);
@@ -127,7 +127,7 @@ function Header({ cartCount }) {
       <header className="site-header">
         <Link to="/" className="brand" aria-label="Dreams home">
           <img src="/images/Dreams Santary Icon without BG.png" alt="" />
-          <span><b>DREAMS</b><small>SANITARY PANTIES</small></span>
+          <span><b>DREAMS</b><small>PERIOD PANTIES</small></span>
         </Link>
         <nav id="main-navigation" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
           {links.map(([label, path]) => <NavLink key={path} to={path}>{label}</NavLink>)}
@@ -171,36 +171,36 @@ function PagePhotoBand() {
   const { pathname } = useLocation();
   if (pathname === '/where-to-buy') return null;
   const photos = {
-    '/': ['18.jpeg', 'Dreams sanitary panties for everyday care'],
+    '/': ['18.jpeg', 'Dreams period panties for everyday care'],
     '/shop': ['6.jpeg', 'Dreams products for your personal care routine'],
-    '/where-to-buy': ['14.jpeg', 'Dreams sanitary panty product'],
+    '/where-to-buy': ['14.jpeg', 'Dreams period panty product'],
     '/cart': ['10.jpeg', 'Dreams product pack'],
     '/about': ['20.jpeg', 'Dreams customer holding her product'],
-    '/size-guide': ['15.jpeg', 'Dreams sanitary panty product'],
-    '/how-it-works': ['3.jpeg', 'Dreams sanitary panty product'],
+    '/size-guide': ['15.jpeg', 'Dreams period panty product'],
+    '/how-it-works': ['3.jpeg', 'Dreams period panty product'],
     '/period-care': ['4.jpeg', 'Dreams customer with her product'],
-    '/postpartum-care': ['12.jpeg', 'Dreams sanitary panty product'],
+    '/postpartum-care': ['12.jpeg', 'Dreams period panty product'],
     '/delivery': ['2.jpeg', 'Dreams product for customers in Kenya'],
-    '/returns': ['16.jpeg', 'Dreams sanitary panty product'],
-    '/privacy': ['5.jpeg', 'Dreams sanitary panty product'],
-    '/terms': ['17.jpeg', 'Dreams sanitary panty product'],
+    '/returns': ['16.jpeg', 'Dreams period panty product'],
+    '/privacy': ['5.jpeg', 'Dreams period panty product'],
+    '/terms': ['17.jpeg', 'Dreams period panty product'],
     '/faq': ['8.jpeg', 'Dreams product and customer'],
     '/journal': ['19.jpeg', 'Dreams customer sharing her product'],
     '/contact': ['9.jpeg', 'Dreams customer with a product pack'],
     '/wholesale': ['13.jpeg', 'Dreams product for retail partners'],
-    '/products/s-m': ['7.jpeg', 'Dreams S/M sanitary panties'],
-    '/products/m-l': ['11.jpeg', 'Dreams M/L sanitary panties'],
-    '/products/l-xl': ['1.jpeg', 'Dreams L/XL sanitary panties'],
+    '/products/s-m': ['7.jpeg', 'Dreams S/M period panties'],
+    '/products/m-l': ['11.jpeg', 'Dreams M/L period panties'],
+    '/products/l-xl': ['1.jpeg', 'Dreams L/XL period panties'],
   };
   const journalPhotos = {
-    '/journal/how-to-choose-sanitary-panties': ['0.jpeg', 'Dreams sanitary panty product information'],
-    '/journal/sanitary-panties-kenya': ['3.jpeg', 'Dreams sanitary panties in Kenya'],
-    '/journal/disposable-sanitary-panties-vs-other-period-products': ['5.jpeg', 'Dreams sanitary panty product'],
+    '/journal/how-to-choose-period-panties': ['0.jpeg', 'Dreams period panty product information'],
+    '/journal/period-panties-kenya': ['3.jpeg', 'Dreams period panties in Kenya'],
+    '/journal/disposable-period-panties-vs-other-period-products': ['5.jpeg', 'Dreams period panty product'],
     '/journal/postpartum-hygiene-products': ['12.jpeg', 'Dreams product for postpartum care'],
-    '/journal/disposable-sanitary-product-disposal': ['16.jpeg', 'Dreams sanitary panty product'],
-    '/journal/sanitary-panty-size-guide': ['2.jpeg', 'Dreams sanitary panty size options'],
+    '/journal/disposable-sanitary-product-disposal': ['16.jpeg', 'Dreams period panty product'],
+    '/journal/period-panty-size-guide': ['2.jpeg', 'Dreams period panty size options'],
   };
-  const [image, alt] = photos[pathname] || journalPhotos[pathname] || ['0.jpeg', 'Dreams sanitary panty product'];
+  const [image, alt] = photos[pathname] || journalPhotos[pathname] || ['0.jpeg', 'Dreams period panty product'];
   return <section className="route-photo-band" aria-label="Dreams care and comfort">
     <img src={`/images/${image}`} alt={alt} loading="lazy" />
     <div><span className="eyebrow">DREAMS · WOMEN’S CARE · KENYA</span><h2>Comfort You Can Trust.<br /><em>Protection You Can Feel.</em></h2></div>
@@ -219,7 +219,7 @@ function Footer() {
     <footer className="site-footer">
       <div className="footer-main">
         <div className="footer-brand">
-          <Link to="/" className="footer-logo"><img src="/images/Dreams Santary Icon without BG.png" alt="Dreams Sanitary Panties" /></Link>
+          <Link to="/" className="footer-logo"><img src="/images/Dreams Santary Icon without BG.png" alt="Dreams Period Panties" /></Link>
           <p>Comfort you can trust.<br />Protection you can feel.</p>
           <span className="footer-location">Kenya · Nairobi</span>
           <a className="footer-contact-link" href={`https://wa.me/254722212212`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
@@ -229,7 +229,7 @@ function Footer() {
         <div className="footer-column"><h3>We're here to help</h3><Link to="/size-guide">Size guide</Link><Link to="/how-it-works">How it works</Link><Link to="/faq">FAQs</Link><Link to="/delivery">Delivery information</Link><Link to="/returns">Returns & refunds</Link><Link to="/contact">Contact us</Link></div>
         <div className="footer-column"><h3>The details</h3><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms & conditions</Link><Link to="/contact">Contact us <ArrowUpRight size={13} /></Link><Link to="/wholesale">Wholesale enquiry</Link><span>Kenya · KSh</span></div>
       </div>
-      <div className="footer-bottom"><span>© {new Date().getFullYear()} Dreams Sanitary Panties · Nairobi, Kenya</span><span>Made with care, for you <Heart size={13} /></span></div>
+      <div className="footer-bottom"><span>© {new Date().getFullYear()} Dreams Period Panties · Nairobi, Kenya</span><span>Made with care, for you <Heart size={13} /></span></div>
     </footer>
   );
 }
@@ -258,11 +258,11 @@ function ProductGrid({ products, onAdd }) {
 
 function DreamsPhotoFilm() {
   const moments = [
-    { image: '/images/4.jpeg', title: 'A little time for yourself', alt: 'Dreams customer holding her sanitary panty pack' },
+    { image: '/images/4.jpeg', title: 'A little time for yourself', alt: 'Dreams customer holding her period panty pack' },
     { image: '/images/9.jpeg', title: 'Care that goes with you', alt: 'Dreams S/M pack held by a customer' },
     { image: '/images/11.jpeg', title: 'Ease into your day', alt: 'Dreams L/XL pack beside an everyday bag' },
-    { image: '/images/13.jpeg', title: 'Made for real routines', alt: 'Dreams customer with her sanitary panty pack' },
-    { image: '/images/Home page.jpeg', title: 'Thoughtful personal care', alt: 'Dreams sanitary panty pack and product display' },
+    { image: '/images/13.jpeg', title: 'Made for real routines', alt: 'Dreams customer with her period panty pack' },
+    { image: '/images/Home page.jpeg', title: 'Thoughtful personal care', alt: 'Dreams period panty pack and product display' },
   ];
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -293,7 +293,7 @@ function DreamsPhotoFilm() {
             </div>
             <div className={`film-progress ${playing ? 'is-playing' : ''}`} key={`${active}-${playing}`} />
           </div>
-          <div className="photo-film-aside"><img src="/images/7.jpeg" alt="Dreams S/M sanitary panties with a customer" loading="lazy" /><div><span className="eyebrow">PERSONAL CARE, YOUR WAY</span><p>Take a closer look at the collection.</p><Link className="text-button" to="/shop">Explore Dreams <ArrowRight size={15} /></Link></div></div>
+          <div className="photo-film-aside"><img src="/images/7.jpeg" alt="Dreams S/M period panties with a customer" loading="lazy" /><div><span className="eyebrow">PERSONAL CARE, YOUR WAY</span><p>Take a closer look at the collection.</p><Link className="text-button" to="/shop">Explore Dreams <ArrowRight size={15} /></Link></div></div>
         </div>
       </div>
     </section>
@@ -312,7 +312,7 @@ function SectionHeading({ eyebrow, title, copy, link, linkLabel }) {
 function Home({ products, onAdd, onSubmit }) {
   const [newsletterStatus, setNewsletterStatus] = useState({ kind: '', text: '' });
   const [newsletterBusy, setNewsletterBusy] = useState(false);
-  usePageMeta('', 'Discover Dreams sanitary panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+  usePageMeta('', 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
   const handleNewsletterSubmit = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -338,12 +338,12 @@ function Home({ products, onAdd, onSubmit }) {
         <div className="hero-copy">
           <span className="eyebrow hero-label"><span /> WOMEN’S CARE · KENYA</span>
           <h1>Comfort You Can <em>Trust.</em><br />Protection You Can Feel.</h1>
-          <p>Disposable sanitary panties designed for comfort, leak protection and peace of mind through every stage of life.</p>
+          <p>Disposable period panties designed for comfort, leak protection and peace of mind through every stage of life.</p>
           <div className="hero-actions"><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={17} /></Link><Link to="/size-guide" className="button button-light">Find your size <ArrowDown size={16} /></Link></div>
           <div className="hero-note"><span className="hero-note-icon"><Heart size={16} /></span><span>Pack of 10.<br /><b>Individually sealed.</b></span></div>
         </div>
         <div className="hero-visual">
-          <img src="/images/Home page.jpeg" alt="Dreams sanitary panty product and packaging" fetchpriority="high" />
+          <img src="/images/Home page.jpeg" alt="Dreams period panty product and packaging" fetchpriority="high" />
           <div className="hero-sticker"><span>YOUR DAY,<br />YOUR WAY</span><Heart size={18} /></div>
           <div className="hero-caption"><span>MADE FOR MOMENTS THAT MATTER</span><span>01 — DREAMS</span></div>
         </div>
@@ -358,7 +358,7 @@ function Home({ products, onAdd, onSubmit }) {
       </section>
 
       <section className="section-shell collection-section">
-        <SectionHeading eyebrow="THE DREAMS COLLECTION" title={<>Protection that feels like <em>you.</em></>} copy="Disposable sanitary panties for comfort, leak protection and peace of mind. Each pack contains 10 individually sealed panties." link="/shop" linkLabel="Shop all sizes" />
+        <SectionHeading eyebrow="THE DREAMS COLLECTION" title={<>Protection that feels like <em>you.</em></>} copy="Disposable period panties for comfort, leak protection and peace of mind. Each pack contains 10 individually sealed panties." link="/shop" linkLabel="Shop all sizes" />
         <ProductGrid products={products} onAdd={onAdd} />
       </section>
 
@@ -397,9 +397,9 @@ function Home({ products, onAdd, onSubmit }) {
       <section className="real-days section-shell">
         <SectionHeading eyebrow="REAL LIFE" title={<>Made for real days<br />and <em>real nights.</em></>} />
         <div className="real-days-grid">
-          <article><img src="/images/4.jpeg" alt="Dreams sanitary panties for everyday confidence" loading="lazy" /><h3>Everyday confidence</h3><p>School runs, long shifts and full days out, with nothing to think about.</p></article>
-          <article><img src="/images/9.jpeg" alt="Dreams sanitary panties for a restful night" loading="lazy" /><h3>Rest without worry</h3><p>Sleep through the heaviest nights and wake up to clean sheets.</p></article>
-          <article><img src="/images/13.jpeg" alt="Dreams sanitary panties for postpartum care" loading="lazy" /><h3>Postpartum care</h3><p>Gentle, high-waist support through recovery, when comfort matters most.</p></article>
+          <article><img src="/images/4.jpeg" alt="Dreams period panties for everyday confidence" loading="lazy" /><h3>Everyday confidence</h3><p>School runs, long shifts and full days out, with nothing to think about.</p></article>
+          <article><img src="/images/9.jpeg" alt="Dreams period panties for a restful night" loading="lazy" /><h3>Rest without worry</h3><p>Sleep through the heaviest nights and wake up to clean sheets.</p></article>
+          <article><img src="/images/13.jpeg" alt="Dreams period panties for postpartum care" loading="lazy" /><h3>Postpartum care</h3><p>Gentle, high-waist support through recovery, when comfort matters most.</p></article>
         </div>
       </section>
 
@@ -427,7 +427,7 @@ function Home({ products, onAdd, onSubmit }) {
 }
 
 function Shop({ products, onAdd }) {
-  usePageMeta('Shop sanitary panties in Kenya', 'Explore Dreams S/M, M/L and L/XL sanitary panty options, product information and ordering options.');
+  usePageMeta('Shop period panties in Kenya', 'Explore Dreams S/M, M/L and L/XL period panty options, product information and ordering options.');
   return <main id="main" className="inner-page"><div className="page-hero page-hero-plum"><span className="eyebrow">THE DREAMS COLLECTION</span><h1>Good days start<br />with <em>good care.</em></h1><p>Comfortable, discreet protection in S/M, M/L and L/XL. Each pack contains 10 individually sealed panties.</p><span className="page-hero-number">01 / SHOP</span></div><section className="section-shell inner-collection"><div className="collection-note"><span><Sparkles size={16} /> Three sizes to explore</span><Link to="/size-guide">Need a little help? Visit our size guide <ArrowRight size={15} /></Link></div><ProductGrid products={products} onAdd={onAdd} /><div className="soft-callout"><span className="callout-icon"><Heart size={18} /></span><div><h3>Not sure where to start?</h3><p>Compare the indicative hip and UK dress-size ranges in our size guide. Between sizes? Choose the larger size for comfort and coverage.</p></div><Link className="text-button" to="/size-guide">Explore size guide <ArrowRight size={16} /></Link></div></section></main>;
 }
 
@@ -487,7 +487,7 @@ function SizeGuide({ products }) {
 }
 
 function FAQPage() {
-  usePageMeta('Frequently asked questions', 'Find answers about Dreams sanitary panties, available sizes, ordering, delivery and customer support.');
+  usePageMeta('Frequently asked questions', 'Find answers about Dreams period panties, available sizes, ordering, delivery and customer support.');
   return <main id="main" className="inner-page faq-page"><section className="content-hero"><span className="eyebrow">GOOD QUESTIONS, CLEAR ANSWERS</span><h1>A few things<br />you might <em>wonder.</em></h1><p>Here are answers to some of the questions we hear most often. Still curious? We’re only a message away.</p></section><section className="faq-list">{faqs.map(([question, answer], index) => <details className="faq-item" key={question}><summary><span className="faq-index">0{index + 1}</span><b>{question}</b><ChevronDown size={19} /></summary><p>{answer}</p></details>)}</section><div className="faq-contact"><div><span className="eyebrow">DIDN'T FIND YOUR ANSWER?</span><h2>We're here to help.</h2></div><Link className="button button-dark" to="/contact">Send us a note <ArrowRight size={16} /></Link></div></main>;
 }
 
@@ -538,7 +538,7 @@ function Contact({ onSubmit }) {
 function Wholesale({ onSubmit }) {
   const [status, setStatus] = useState({ kind: '', text: '' });
   const [busy, setBusy] = useState(false);
-  usePageMeta('Wholesale sanitary panties Kenya | Partner with Dreams');
+  usePageMeta('Wholesale period panties Kenya | Partner with Dreams');
   const handleSubmit = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -604,7 +604,7 @@ function WhereToBuy() {
     setType('');
     setShowAllResults(false);
   };
-  usePageMeta('Where to buy Dreams Sanitary Panties', 'Search Dreams retail stockists and DEFWE distribution locations across Kenya by outlet, town, county or shop type.');
+  usePageMeta('Where to buy Dreams Period Panties', 'Search Dreams retail stockists and DEFWE distribution locations across Kenya by outlet, town, county or shop type.');
   return <main id="main" className="where-to-buy-page">
     <section className="shop-first-hero">
       <div className="shop-first-copy">
@@ -618,7 +618,7 @@ function WhereToBuy() {
         <div className="shop-first-note"><span>10</span><p>individually sealed panties in every pack</p></div>
       </div>
       <div className="shop-first-image">
-        <img src="/images/12.jpeg" alt="Dreams customers holding sanitary panty packs" />
+        <img src="/images/12.jpeg" alt="Dreams customers holding period panty packs" />
         <span className="shop-first-image-caption"><Sparkles size={14} /> Comfort you can trust</span>
       </div>
     </section>
@@ -691,7 +691,7 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
   const selectedDeliveryOption = deliveryOptions.find((option) => option.value === deliveryZone);
   const deliveryFee = selectedDeliveryOption?.fee;
   const total = deliveryFee === undefined ? null : subtotal + deliveryFee;
-  usePageMeta('Your shopping bag', 'Review the Dreams sanitary panty packs in your bag before placing an order.', { noindex: true });
+  usePageMeta('Your shopping bag', 'Review the Dreams period panty packs in your bag before placing an order.', { noindex: true });
   useEffect(() => {
     if (!checkoutOpen) return undefined;
     const handleKeyDown = (event) => {

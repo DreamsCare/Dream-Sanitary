@@ -1,4 +1,4 @@
-# Dreams Sanitary Panties
+# Dreams Period Panties
 
 A full-stack storefront built with React, Node.js/Express and PostgreSQL. The frontend lives in `client` and the API/database setup lives in `server`.
 

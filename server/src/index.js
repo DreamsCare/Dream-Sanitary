@@ -242,7 +242,7 @@ async function enqueueOrderReceivedEmails(
       '',
       'A payment is only considered complete after MegaPay confirms the transaction.',
       '',
-      'Dreams Sanitary Panties',
+      'Dreams Period Panties',
     ].join('\n'),
   });
 }

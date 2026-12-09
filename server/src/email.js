@@ -62,7 +62,7 @@ export function renderBrandedEmail(subject, text) {
                 <td style="padding-right:13px"><a href="${websiteUrl}" style="text-decoration:none"><img src="${logoUrl}" width="48" height="48" alt="Dreams" style="display:block;width:48px;height:48px;border:0;border-radius:50%;background:#fffefa;object-fit:contain"></a></td>
                 <td style="color:#fffefa">
                   <a href="${websiteUrl}" style="color:#fffefa;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;letter-spacing:3px">DREAMS</a>
-                  <div style="margin-top:4px;color:#f0dfdf;font-size:9px;letter-spacing:2px">SANITARY PANTIES</div>
+                  <div style="margin-top:4px;color:#f0dfdf;font-size:9px;letter-spacing:2px">PERIOD PANTIES</div>
                 </td>
               </tr>
             </table>
@@ -178,7 +178,7 @@ async function processEmailQueue() {
       try {
         await getTransporter().sendMail({
           from: {
-            name: process.env.EMAIL_FROM_NAME?.trim() || 'Dreams Sanitary Panties',
+            name: process.env.EMAIL_FROM_NAME?.trim() || 'Dreams Period Panties',
             address: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER,
           },
           to: message.recipient,
