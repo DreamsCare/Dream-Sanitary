@@ -69,8 +69,8 @@ h1 em, h2 em { color: var(--berry); font-weight: 500; }
 .hero-note { display: flex; align-items: center; gap: 11px; margin-top: 37px; color: #776b65; font-size: 13px; line-height: 1.6; }
 .hero-note b { color: #403632; font-weight: 600; }
 .hero-note-icon { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid rgba(113,28,78,.28); border-radius: 50%; color: var(--berry); }
-.hero-visual { position: relative; min-height: 610px; margin: 20px 20px 20px 0; overflow: hidden; background: #d7bcac; }
-.hero-visual > img { width: 100%; height: 100%; min-height: 570px; position: absolute; inset: 0; object-fit: cover; object-position: center 44%; }
+.hero-visual { position: relative; min-height: 610px; margin: 20px 20px 20px 0; overflow: hidden; background: #f291b7; }
+.hero-visual > img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; object-position: center; }
 .hero-visual::after { position: absolute; inset: 0; content: ""; background: linear-gradient(0deg, rgba(32,22,17,.32), transparent 34%); pointer-events: none; }
 .hero-sticker { position: absolute; z-index: 1; top: 10%; right: 7%; width: 94px; height: 94px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; border-radius: 50%; background: #f7f3e8; color: var(--berry); text-align: center; transform: rotate(9deg); }
 .hero-sticker span { font-size: 9px; font-weight: 700; letter-spacing: .12em; line-height: 1.4; }
@@ -514,7 +514,6 @@ body.checkout-is-open { overflow: hidden; }
 @media (min-width: 1500px) {
   .hero { min-height: 690px; }
   .hero-visual { min-height: 650px; }
-  .hero-visual > img { min-height: 650px; }
 }
 
 @media (max-width: 900px) {
@@ -525,7 +524,6 @@ body.checkout-is-open { overflow: hidden; }
   .hero { min-height: 540px; }
   .hero-copy { padding-right: 4vw; }
   .hero-visual { min-height: 500px; }
-  .hero-visual > img { min-height: 500px; }
   .benefit-ribbon { gap: 6vw; }
   .story-copy { padding-right: 7vw; padding-left: 7vw; }
   .product-detail-grid { gap: 35px; }
@@ -559,7 +557,6 @@ body.checkout-is-open { overflow: hidden; }
   .button { min-height: 45px; padding: 0 14px; font-size: 10px; }
   .hero-note { margin-top: 23px; }
   .hero-visual { min-height: 370px; margin: 0 12px 12px; }
-  .hero-visual > img { min-height: 370px; object-position: center 45%; }
   .hero-sticker { width: 74px; height: 74px; }
   .hero-sticker span { font-size: 7px; }
   .hero-sticker svg { width: 14px; }
