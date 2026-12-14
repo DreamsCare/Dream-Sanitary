@@ -66,7 +66,7 @@ export function renderBrandedEmail(subject, text) {
                 </td>
               </tr>
             </table>
-            <div style="margin-top:18px;color:#e3c36d;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Comfort you can trust</div>
+            <div style="margin-top:18px;color:#e3c36d;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Period Protection re-imagined</div>
           </td></tr>
           <tr><td style="padding:30px 28px 10px">
             <div style="margin-bottom:9px;color:#9a687c;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase">A little note from Dreams</div>

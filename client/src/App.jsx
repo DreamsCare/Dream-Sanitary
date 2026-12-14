@@ -54,13 +54,13 @@ function setMetaTag(attribute, key, content) {
 function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
   const { pathname } = useLocation();
   useEffect(() => {
-    const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Comfort You Can Trust';
+    const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Period Protection re-imagined';
     const pageDescription = description || (title
       ? `${title}. Explore Dreams period panties, product information and customer support in Kenya.`
       : 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
     const canonicalPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
     const canonicalUrl = new URL(canonicalPath, siteUrl).href;
-    const socialImage = `${siteUrl}/images/Home%20page.jpeg`;
+    const socialImage = `${siteUrl}/images/Pink%20Satin%20Period%20Care%20Portrait.png`;
 
     document.title = pageTitle;
     setMetaTag('name', 'description', pageDescription);
@@ -118,10 +118,10 @@ function Header({ cartCount }) {
 
   return (
     <>
-      <div className="announcement" role="region" aria-label="Comfort You Can Trust. Protection You can Feel">
+      <div className="announcement" role="region" aria-label="Period Protection re-imagined">
         <div className="announcement-track" aria-hidden="true">
-          <span><Sparkles size={13} /> Comfort You Can Trust. Protection You can Feel</span>
-          <span><Sparkles size={13} /> Comfort You Can Trust. Protection You can Feel</span>
+          <span><Sparkles size={13} /> Period Protection re-imagined</span>
+          <span><Sparkles size={13} /> Period Protection re-imagined</span>
         </div>
       </div>
       <header className="site-header">
@@ -203,7 +203,7 @@ function PagePhotoBand() {
   const [image, alt] = photos[pathname] || journalPhotos[pathname] || ['0.jpeg', 'Dreams period panty product'];
   return <section className="route-photo-band" aria-label="Dreams care and comfort">
     <img src={`/images/${image}`} alt={alt} loading="lazy" />
-    <div><span className="eyebrow">DREAMS · WOMEN’S CARE · KENYA</span><h2>Comfort You Can Trust.<br /><em>Protection You Can Feel.</em></h2></div>
+    <div><span className="eyebrow">DREAMS · WOMEN’S CARE · KENYA</span><h2>Period Protection <em>re-imagined</em></h2></div>
   </section>;
 }
 
@@ -220,7 +220,7 @@ function Footer() {
       <div className="footer-main">
         <div className="footer-brand">
           <Link to="/" className="footer-logo"><img src="/images/Dreams Santary Icon without BG.png" alt="Dreams Period Panties" /></Link>
-          <p>Comfort you can trust.<br />Protection you can feel.</p>
+          <p>Period Protection re-imagined</p>
           <span className="footer-location">Kenya · Nairobi</span>
           <a className="footer-contact-link" href={`https://wa.me/254722212212`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
           <a className="footer-contact-link" href={`mailto:${supportEmail}`}><Mail size={15} /> {supportEmail}</a>
@@ -259,10 +259,10 @@ function ProductGrid({ products, onAdd }) {
 function DreamsPhotoFilm() {
   const moments = [
     { image: '/images/4.jpeg', title: 'A little time for yourself', alt: 'Dreams customer holding her period panty pack' },
+    { image: '/images/Stretchable Ruched Period Panty with Pink Bow.png', title: 'Soft details, everyday confidence', alt: 'Stretchable ruched period panty with a pink bow' },
+    { image: '/images/White Sanitary Panty on Pink Background.png', title: 'Designed for personal care', alt: 'White sanitary panty displayed against a pink background' },
+    { image: '/images/Dreams Sanitary Care Desk Flatlay.png', title: 'Thoughtful care, within reach', alt: 'Dreams sanitary care products arranged on a desk' },
     { image: '/images/9.jpeg', title: 'Care that goes with you', alt: 'Dreams S/M pack held by a customer' },
-    { image: '/images/11.jpeg', title: 'Ease into your day', alt: 'Dreams L/XL pack beside an everyday bag' },
-    { image: '/images/13.jpeg', title: 'Made for real routines', alt: 'Dreams customer with her period panty pack' },
-    { image: '/images/Home page.jpeg', title: 'Thoughtful personal care', alt: 'Dreams period panty pack and product display' },
   ];
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -337,13 +337,13 @@ function Home({ products, onAdd, onSubmit }) {
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow hero-label"><span /> WOMEN’S CARE · KENYA</span>
-          <h1>Comfort You Can <em>Trust.</em><br />Protection You Can Feel.</h1>
+          <h1>Period Protection <em>re-imagined</em></h1>
           <p>Disposable period panties designed for comfort, leak protection and peace of mind through every stage of life.</p>
           <div className="hero-actions"><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={17} /></Link><Link to="/size-guide" className="button button-light">Find your size <ArrowDown size={16} /></Link></div>
           <div className="hero-note"><span className="hero-note-icon"><Heart size={16} /></span><span>Pack of 10.<br /><b>Individually sealed.</b></span></div>
         </div>
         <div className="hero-visual">
-          <img src="/images/Home page.jpeg" alt="Dreams period panty product and packaging" fetchpriority="high" />
+          <img src="/images/Pink Satin Period Care Portrait.png" alt="Pink satin period care portrait" fetchpriority="high" />
           <div className="hero-sticker"><span>YOUR DAY,<br />YOUR WAY</span><Heart size={18} /></div>
           <div className="hero-caption"><span>MADE FOR MOMENTS THAT MATTER</span><span>01 — DREAMS</span></div>
         </div>
@@ -351,7 +351,7 @@ function Home({ products, onAdd, onSubmit }) {
       </section>
 
       <section className="benefit-ribbon">
-        <div><span>01</span><p>Comfort you<br /><b>can trust</b></p></div>
+        <div><span>01</span><p>Comfort for<br /><b>everyday care</b></p></div>
         <div><span>02</span><p>Discreet<br /><b>leak protection</b></p></div>
         <div><span>03</span><p>10 individually<br /><b>sealed per pack</b></p></div>
         <span className="ribbon-flower">✳</span>
@@ -619,7 +619,7 @@ function WhereToBuy() {
       </div>
       <div className="shop-first-image">
         <img src="/images/12.jpeg" alt="Dreams customers holding period panty packs" />
-        <span className="shop-first-image-caption"><Sparkles size={14} /> Comfort you can trust</span>
+        <span className="shop-first-image-caption"><Sparkles size={14} /> Period Protection re-imagined</span>
       </div>
     </section>
     <section className="stockist-network section-shell" aria-label="Dreams distribution network">
