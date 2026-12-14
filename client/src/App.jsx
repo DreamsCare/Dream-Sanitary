@@ -9,6 +9,8 @@ import { articles, defweLocations, faqs, pageContent, products as initialProduct
 const money = (amount) => `KSh ${Number(amount).toLocaleString('en-KE')}`;
 const siteUrl = 'https://dreamsanitary.com';
 const whatsappUrl = 'https://wa.me/254722212212';
+const websiteWhatsAppMessage = 'Hello, I found Dreams through your website and would like to know more.';
+const whatsappLink = (message = websiteWhatsAppMessage) => `${whatsappUrl}?text=${encodeURIComponent(message)}`;
 const supportEmail = 'care@dreamsanitary.com';
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL
   || (import.meta.env.PROD ? 'https://dream-sanitary.onrender.com' : '')).replace(/\/+$/, '');
@@ -208,7 +210,7 @@ function PagePhotoBand() {
 }
 
 function FloatingWhatsApp() {
-  return <a className="floating-whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer" aria-label="Chat with Dreams on WhatsApp">
+  return <a className="floating-whatsapp" href={whatsappLink()} target="_blank" rel="noreferrer" aria-label="Chat with Dreams on WhatsApp">
     <MessageCircle size={26} strokeWidth={2.2} />
     <span>WhatsApp us</span>
   </a>;
@@ -222,7 +224,7 @@ function Footer() {
           <Link to="/" className="footer-logo"><img src="/images/Dreams Santary Icon without BG.png" alt="Dreams Period Panties" /></Link>
           <p>Period Protection reimagined</p>
           <span className="footer-location">Kenya · Nairobi</span>
-          <a className="footer-contact-link" href={`https://wa.me/254722212212`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
+          <a className="footer-contact-link" href={whatsappLink()} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
           <a className="footer-contact-link" href={`mailto:${supportEmail}`}><Mail size={15} /> {supportEmail}</a>
         </div>
         <div className="footer-column"><h3>Explore</h3><Link to="/shop">Shop all</Link><Link to="/where-to-buy">Where to buy</Link><Link to="/about">Our story</Link><Link to="/period-care">Period care guide</Link><Link to="/postpartum-care">Postpartum care</Link><Link to="/journal">Care journal</Link><Link to="/wholesale">Partner with us</Link></div>
@@ -532,7 +534,7 @@ function Contact({ onSubmit }) {
     }
   };
   usePageMeta('Contact Dreams customer support', 'Contact Dreams in Kenya for product, size, order, delivery and wholesale enquiries.');
-  return <main id="main" className="inner-page contact-page"><section className="contact-intro"><span className="eyebrow">A REAL PERSON IS HERE</span><h1>Let’s talk.<br /><em>We’re listening.</em></h1><p>Questions about sizes, use, orders or anything else? Message us on WhatsApp or write an email. We’ll get back to you personally.</p><div className="contact-direct"><a href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={18} /><span><b>WhatsApp</b>+254 722 212 212</span><ArrowUpRight size={16} /></a><a href={`mailto:${supportEmail}`}><Mail size={18} /><span><b>Email</b>{supportEmail}</span><ArrowUpRight size={16} /></a></div><div className="contact-note"><Heart size={17} /><span>Delivery timing and cost depend on location. Contact us to confirm before ordering.</span></div></section><section className="contact-form-area"><div className="form-heading"><span className="eyebrow">SEND A MESSAGE</span><h2>How can we help?</h2></div><form className="site-form" onSubmit={handleSubmit}><div className="form-two-col"><label>Your name<input name="name" autoComplete="name" required maxLength="120" placeholder="First and last name" /></label><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label></div><div className="form-two-col"><label>Phone number <span>(optional)</span><input name="phone" type="tel" autoComplete="tel" maxLength="40" placeholder="+254 ..." /></label><label>What can we help with?<select name="type" defaultValue="product"><option value="product">Product information</option><option value="sizing">Size assistance</option><option value="order">Existing order</option><option value="delivery">Delivery enquiry</option><option value="returns">Returns and refunds</option><option value="other">Something else</option></select></label></div><label>Order number <span>(if applicable)</span><input name="orderNumber" maxLength="80" placeholder="e.g. your order reference" /></label><label>Your message<textarea name="message" rows="5" required minLength="10" maxLength="3000" placeholder="Tell us a little more..." /></label><label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using these details to respond to my enquiry, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>{status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}<button className="button button-dark" disabled={busy}>{busy ? 'Sending…' : 'Send your message'} <ArrowRight size={16} /></button></form></section></main>;
+  return <main id="main" className="inner-page contact-page"><section className="contact-intro"><span className="eyebrow">A REAL PERSON IS HERE</span><h1>Let’s talk.<br /><em>We’re listening.</em></h1><p>Questions about sizes, use, orders or anything else? Message us on WhatsApp or write an email. We’ll get back to you personally.</p><div className="contact-direct"><a href={whatsappLink()} target="_blank" rel="noreferrer"><MessageCircle size={18} /><span><b>WhatsApp</b>+254 722 212 212</span><ArrowUpRight size={16} /></a><a href={`mailto:${supportEmail}`}><Mail size={18} /><span><b>Email</b>{supportEmail}</span><ArrowUpRight size={16} /></a></div><div className="contact-note"><Heart size={17} /><span>Delivery timing and cost depend on location. Contact us to confirm before ordering.</span></div></section><section className="contact-form-area"><div className="form-heading"><span className="eyebrow">SEND A MESSAGE</span><h2>How can we help?</h2></div><form className="site-form" onSubmit={handleSubmit}><div className="form-two-col"><label>Your name<input name="name" autoComplete="name" required maxLength="120" placeholder="First and last name" /></label><label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label></div><div className="form-two-col"><label>Phone number <span>(optional)</span><input name="phone" type="tel" autoComplete="tel" maxLength="40" placeholder="+254 ..." /></label><label>What can we help with?<select name="type" defaultValue="product"><option value="product">Product information</option><option value="sizing">Size assistance</option><option value="order">Existing order</option><option value="delivery">Delivery enquiry</option><option value="returns">Returns and refunds</option><option value="other">Something else</option></select></label></div><label>Order number <span>(if applicable)</span><input name="orderNumber" maxLength="80" placeholder="e.g. your order reference" /></label><label>Your message<textarea name="message" rows="5" required minLength="10" maxLength="3000" placeholder="Tell us a little more..." /></label><label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using these details to respond to my enquiry, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>{status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}<button className="button button-dark" disabled={busy}>{busy ? 'Sending…' : 'Send your message'} <ArrowRight size={16} /></button></form></section></main>;
 }
 
 function Wholesale({ onSubmit }) {
@@ -673,7 +675,7 @@ function WhereToBuy() {
     </section>
     <section className="stockist-partner">
       <div><span className="eyebrow">GROW WITH DREAMS</span><h2>Would you like to become a <em>stockist?</em></h2><p>We’d love to hear from retailers, baby shops, supermarkets and textile stores across Kenya.</p></div>
-      <a className="button button-light" href={`${whatsappUrl}?text=${encodeURIComponent('Hello, I am interested in becoming a Dreams stockist.')}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Chat with us on WhatsApp <ArrowUpRight size={16} /></a>
+      <a className="button button-light" href={whatsappLink('Hello, I found Dreams through your website and am interested in becoming a stockist.')} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Chat with us on WhatsApp <ArrowUpRight size={16} /></a>
     </section>
   </main>;
 }
