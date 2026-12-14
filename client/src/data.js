@@ -223,7 +223,7 @@ export const pageContent = {
     sections: [
       ['Made by women who understand', '“This was made for me, by people who understand what I go through.” Dreams exists to support women through real life, from first periods to motherhood, postpartum recovery and beyond.'],
       ['Our mission', 'To give women peace of mind, comfort, confidence and dignity through reliable, discreet period and postpartum protection.'],
-      ['Our brand promise', 'Period Protection re-imagined. We aim to communicate clearly and provide accurate product information.'],
+      ['Our brand promise', 'Period Protection reimagined. We aim to communicate clearly and provide accurate product information.'],
       ['What we stand for', 'Comfort, confidence, dignity and care for women through the real moments of life.'],
     ],
   },

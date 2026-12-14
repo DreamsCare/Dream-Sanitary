@@ -54,7 +54,7 @@ function setMetaTag(attribute, key, content) {
 function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
   const { pathname } = useLocation();
   useEffect(() => {
-    const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Period Protection re-imagined';
+    const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Period Protection reimagined';
     const pageDescription = description || (title
       ? `${title}. Explore Dreams period panties, product information and customer support in Kenya.`
       : 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
@@ -118,10 +118,10 @@ function Header({ cartCount }) {
 
   return (
     <>
-      <div className="announcement" role="region" aria-label="Period Protection re-imagined">
+      <div className="announcement" role="region" aria-label="Period Protection reimagined">
         <div className="announcement-track" aria-hidden="true">
-          <span><Sparkles size={13} /> Period Protection re-imagined</span>
-          <span><Sparkles size={13} /> Period Protection re-imagined</span>
+          <span><Sparkles size={13} /> Period Protection reimagined</span>
+          <span><Sparkles size={13} /> Period Protection reimagined</span>
         </div>
       </div>
       <header className="site-header">
@@ -203,7 +203,7 @@ function PagePhotoBand() {
   const [image, alt] = photos[pathname] || journalPhotos[pathname] || ['0.jpeg', 'Dreams period panty product'];
   return <section className="route-photo-band" aria-label="Dreams care and comfort">
     <img src={`/images/${image}`} alt={alt} loading="lazy" />
-    <div><span className="eyebrow">DREAMS · WOMEN’S CARE · KENYA</span><h2>Period Protection <em>re-imagined</em></h2></div>
+    <div><span className="eyebrow">DREAMS · WOMEN’S CARE · KENYA</span><h2>Period Protection <em>reimagined</em></h2></div>
   </section>;
 }
 
@@ -220,7 +220,7 @@ function Footer() {
       <div className="footer-main">
         <div className="footer-brand">
           <Link to="/" className="footer-logo"><img src="/images/Dreams Santary Icon without BG.png" alt="Dreams Period Panties" /></Link>
-          <p>Period Protection re-imagined</p>
+          <p>Period Protection reimagined</p>
           <span className="footer-location">Kenya · Nairobi</span>
           <a className="footer-contact-link" href={`https://wa.me/254722212212`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
           <a className="footer-contact-link" href={`mailto:${supportEmail}`}><Mail size={15} /> {supportEmail}</a>
@@ -337,7 +337,7 @@ function Home({ products, onAdd, onSubmit }) {
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow hero-label"><span /> WOMEN’S CARE · KENYA</span>
-          <h1>Period Protection <em>re-imagined</em></h1>
+          <h1>Period Protection <em>reimagined</em></h1>
           <p>Disposable period panties designed for comfort, leak protection and peace of mind through every stage of life.</p>
           <div className="hero-actions"><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={17} /></Link><Link to="/size-guide" className="button button-light">Find your size <ArrowDown size={16} /></Link></div>
           <div className="hero-note"><span className="hero-note-icon"><Heart size={16} /></span><span>Pack of 10.<br /><b>Individually sealed.</b></span></div>
@@ -619,7 +619,7 @@ function WhereToBuy() {
       </div>
       <div className="shop-first-image">
         <img src="/images/12.jpeg" alt="Dreams customers holding period panty packs" />
-        <span className="shop-first-image-caption"><Sparkles size={14} /> Period Protection re-imagined</span>
+        <span className="shop-first-image-caption"><Sparkles size={14} /> Period Protection reimagined</span>
       </div>
     </section>
     <section className="stockist-network section-shell" aria-label="Dreams distribution network">
