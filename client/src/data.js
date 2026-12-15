@@ -105,6 +105,24 @@ const retailStockistGroups = [
     county: 'Kisumu County',
     towns: [{ town: 'Town not specified', outlets: [['Dotty Baby Shop', 'Baby Shop'], ['Lydiah Baby Shop', 'Baby Shop'], ['Smart Kids Baby Shop', 'Baby Shop']] }],
   },
+  {
+    county: 'Mombasa County',
+    towns: [
+      { town: 'Marikiti', outlets: [['Abbus Baby Shop', 'Baby Shop'], ['Fatmas Baby Shop', 'Baby Shop'], ['Macho Baby Shop', 'Baby Shop'], ['Mabrook Wholesalers', 'Wholesaler'], ['Mayani Baby Shop', 'Baby Shop']] },
+    ],
+  },
+  {
+    county: 'Kilifi County',
+    towns: [
+      { town: 'Malindi', outlets: [['Nara Baby Shop', 'Baby Shop'], ['Kids Island Baby Shop', 'Baby Shop']] },
+    ],
+  },
+  {
+    county: 'Kwale County',
+    towns: [
+      { town: 'Ukunda', outlets: [['Evelyn Chemist', 'Chemist']] },
+    ],
+  },
 ];
 
 export const retailStockists = retailStockistGroups.flatMap(({ county, towns }) => towns.flatMap(({ town, outlets }) => (
