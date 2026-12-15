@@ -7,6 +7,10 @@ const businessEmail = () => process.env.EMAIL_TO?.trim();
 const websiteUrl = 'https://dreamsanitary.com';
 const logoUrl = `${websiteUrl}/images/Dreams%20Santary%20Icon%20without%20BG.png`;
 
+function emailProvider() {
+  return process.env.EMAIL_PROVIDER?.trim().toLowerCase() || 'smtp';
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -93,26 +97,36 @@ export function renderBrandedEmail(subject, text) {
 }
 
 export function assertEmailConfiguration() {
-  const missing = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'EMAIL_TO']
-    .filter((name) => !process.env[name]?.trim());
-  const port = Number(process.env.SMTP_PORT || 587);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('SMTP_PORT must be a valid TCP port.');
+  const provider = emailProvider();
+  if (!['smtp', 'resend'].includes(provider)) {
+    throw new Error('EMAIL_PROVIDER must be smtp or resend.');
   }
-  const secureSetting = process.env.SMTP_SECURE?.toLowerCase();
-  if (secureSetting !== undefined && !['true', 'false'].includes(secureSetting)) {
-    throw new Error('SMTP_SECURE must be true or false.');
-  }
-  const requireTlsSetting = process.env.SMTP_REQUIRE_TLS?.toLowerCase();
-  if (requireTlsSetting !== undefined && !['true', 'false'].includes(requireTlsSetting)) {
-    throw new Error('SMTP_REQUIRE_TLS must be true or false.');
-  }
-  if (port === 587 && secureSetting === 'true') {
-    throw new Error('SMTP_SECURE must be false on port 587; use STARTTLS with SMTP_REQUIRE_TLS=true.');
-  }
+  const required = provider === 'resend'
+    ? ['RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_TO']
+    : ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'EMAIL_TO'];
+  const missing = required.filter((name) => !process.env[name]?.trim());
   if (missing.length) {
     throw new Error(`Email delivery is not configured. Set: ${missing.join(', ')}.`);
   }
+
+  if (provider === 'smtp') {
+    const port = Number(process.env.SMTP_PORT || 587);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('SMTP_PORT must be a valid TCP port.');
+    }
+    const secureSetting = process.env.SMTP_SECURE?.toLowerCase();
+    if (secureSetting !== undefined && !['true', 'false'].includes(secureSetting)) {
+      throw new Error('SMTP_SECURE must be true or false.');
+    }
+    const requireTlsSetting = process.env.SMTP_REQUIRE_TLS?.toLowerCase();
+    if (requireTlsSetting !== undefined && !['true', 'false'].includes(requireTlsSetting)) {
+      throw new Error('SMTP_REQUIRE_TLS must be true or false.');
+    }
+    if (port === 587 && secureSetting === 'true') {
+      throw new Error('SMTP_SECURE must be false on port 587; use STARTTLS with SMTP_REQUIRE_TLS=true.');
+    }
+  }
+
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(businessEmail())) {
     throw new Error('EMAIL_TO must be a valid email address.');
   }
@@ -143,6 +157,55 @@ function getTransporter() {
     });
   }
   return transporter;
+}
+
+async function sendWithResend(message) {
+  const fromName = process.env.EMAIL_FROM_NAME?.trim() || 'Dreams Period Panties';
+  const fromAddress = process.env.EMAIL_FROM.trim();
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: `${fromName} <${fromAddress}>`,
+      to: [message.recipient],
+      reply_to: message.reply_to || undefined,
+      subject: message.subject,
+      text: message.body,
+      html: renderBrandedEmail(message.subject, message.body),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const body = await response.json();
+      if (typeof body.message === 'string') detail = body.message;
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+    throw new Error(`Resend API request failed (${response.status})${detail ? `: ${detail}` : ''}`);
+  }
+}
+
+export async function deliverEmail(message) {
+  if (emailProvider() === 'resend') {
+    await sendWithResend(message);
+    return;
+  }
+  await getTransporter().sendMail({
+    from: {
+      name: process.env.EMAIL_FROM_NAME?.trim() || 'Dreams Period Panties',
+      address: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER,
+    },
+    to: message.recipient,
+    replyTo: message.reply_to || undefined,
+    subject: message.subject,
+    text: message.body,
+    html: renderBrandedEmail(message.subject, message.body),
+  });
 }
 
 export function enqueueEmail(queryable, { to, subject, text, replyTo = '' }) {
@@ -176,22 +239,12 @@ async function processEmailQueue() {
     );
     for (const message of rows) {
       try {
-        await getTransporter().sendMail({
-          from: {
-            name: process.env.EMAIL_FROM_NAME?.trim() || 'Dreams Period Panties',
-            address: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER,
-          },
-          to: message.recipient,
-          replyTo: message.reply_to || undefined,
-          subject: message.subject,
-          text: message.body,
-          html: renderBrandedEmail(message.subject, message.body),
-        });
+        await deliverEmail(message);
         await queuePool.query('DELETE FROM email_outbox WHERE id = $1', [message.id]);
       } catch (error) {
         const attempts = message.attempts + 1;
         const retryDelaySeconds = Math.min(3600, 15 * (2 ** Math.min(attempts - 1, 8)));
-        const reason = error instanceof Error ? error.message : 'Unknown SMTP delivery error.';
+        const reason = error instanceof Error ? error.message : 'Unknown email delivery error.';
         console.error(`Email delivery failed for queued message ${message.id}; retrying: ${reason}`);
         await queuePool.query(
           `UPDATE email_outbox
@@ -209,13 +262,17 @@ async function processEmailQueue() {
   }
 }
 
-async function verifyTransport() {
+async function verifyEmailProvider() {
   try {
-    await getTransporter().verify();
-    console.info(`SMTP transport verified for ${process.env.SMTP_HOST}:${process.env.SMTP_PORT || 587}.`);
+    if (emailProvider() === 'resend') {
+      console.info('Resend API configured; queued emails will be delivered over HTTPS.');
+    } else {
+      await getTransporter().verify();
+      console.info(`SMTP transport verified for ${process.env.SMTP_HOST}:${process.env.SMTP_PORT || 587}.`);
+    }
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'Unknown SMTP verification error.';
-    console.error(`SMTP transport verification failed; queued emails will keep retrying: ${reason}`);
+    const reason = error instanceof Error ? error.message : 'Unknown email provider verification error.';
+    console.error(`Email provider verification failed; queued emails will keep retrying: ${reason}`);
     return;
   }
   try {
@@ -234,7 +291,7 @@ async function verifyTransport() {
 
 export function startEmailWorker(pool) {
   queuePool = pool;
-  void verifyTransport();
+  void verifyEmailProvider();
   setInterval(() => { void processEmailQueue(); }, 10_000);
   void processEmailQueue();
 }
