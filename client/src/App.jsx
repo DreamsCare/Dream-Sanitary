@@ -800,6 +800,7 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
       </div>}
       {order.subtotal !== undefined && <div className="checkout-receipt-summary">
         <p><span>Products subtotal</span><strong>{money(order.subtotal)}</strong></p>
+        {order.discountAmount > 0 && <p className="receipt-discount"><span>First-order discount (7%)</span><strong>−{money(order.discountAmount)}</strong></p>}
         <p><span>Delivery</span><strong>{order.deliveryFee ? money(order.deliveryFee) : 'Free'}</strong></p>
         <p className="receipt-total"><span>Total</span><strong>{money(order.total)}</strong></p>
       </div>}
@@ -838,7 +839,7 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
     {checkoutOpen && <div className="checkout-backdrop" onKeyDown={(event) => { if (event.key === 'Escape' && !busy) { event.stopPropagation(); setCheckoutOpen(false); } }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCheckoutOpen(false); }}>
       <section className="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-dialog-title">
         <div className="checkout-modal-header"><div><span className="eyebrow">ONE LAST STEP</span><h2 id="checkout-dialog-title">Where should we <em>reach you?</em></h2></div><button className="checkout-close" onClick={() => setCheckoutOpen(false)} disabled={busy} aria-label="Close checkout"><X size={20} /></button></div>
-        <p className="checkout-modal-note">Review your items and delivery charge below. M-Pesa will request the full total; payment is confirmed only after verification. Delivery takes 1–2 business days.</p>
+        <p className="checkout-modal-note">Review your items and delivery charge below. M-Pesa will request the final total after any eligible first-order discount; check the amount on your phone before approving. Delivery takes 1–2 business days.</p>
         <div className="checkout-order-lines" aria-label="Items in your order">
           {cartItems.map(({ product, quantity }) => <div className="checkout-order-line" key={product.id}>
             <span>{product.name} · {product.size} × {quantity} <small>{money(product.price)} each</small></span>
@@ -848,7 +849,8 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
         <div className="checkout-receipt-summary">
           <p><span>Products subtotal</span><strong>{money(subtotal)}</strong></p>
           <p><span>Delivery {selectedDeliveryOption ? `· ${selectedDeliveryOption.label}` : ''}</span><strong>{deliveryFee === undefined ? 'Choose zone' : deliveryFee ? money(deliveryFee) : 'Free'}</strong></p>
-          <p className="receipt-total"><span>Total due</span><strong>{total === null ? 'Choose delivery zone' : money(total)}</strong></p>
+          <p className="checkout-promo-note">Your 7% first-order offer is applied automatically when you use the email address or phone number you subscribed with.</p>
+          <p className="receipt-total"><span>Estimated total before offer</span><strong>{total === null ? 'Choose delivery zone' : money(total)}</strong></p>
         </div>
         <form className="site-form checkout-form" onSubmit={handleSubmit}>
           <label>Full name<input name="name" autoComplete="name" autoFocus required maxLength="120" placeholder="Your name" /></label>
@@ -874,12 +876,113 @@ function Cart({ cart, products, setQuantity, remove, onSubmit }) {
           </div>}
           <label className="consent-label"><input type="checkbox" name="consent" required /><span>I agree to Dreams using my details to process this order and payment, as described in the <Link to="/privacy">Privacy Policy</Link>.</span></label>
           {status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
-          <button className="button button-dark button-wide" disabled={busy || total === null}>{busy ? 'Sending M-Pesa request…' : `Pay ${total === null ? 'with M-Pesa' : `${money(total)} with M-Pesa`}`} <ArrowRight size={16} /></button>
+          <button className="button button-dark button-wide" disabled={busy || total === null}>{busy ? 'Sending M-Pesa request…' : 'Request M-Pesa prompt'} <ArrowRight size={16} /></button>
         </form>
         <p className="checkout-terms">Only the server-confirmed M-Pesa result can mark an order as paid.</p>
       </section>
     </div>}
   </main>;
+}
+
+function FirstOrderOffer({ pathname, onSubmit }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [complete, setComplete] = useState(false);
+  const [status, setStatus] = useState({ kind: '', text: '' });
+  const [subscribed, setSubscribed] = useState(() => {
+    try {
+      return localStorage.getItem('dreams-first-order-promo-subscribed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (pathname === '/cart') {
+      setOpen(false);
+      return undefined;
+    }
+    try {
+      if (subscribed || sessionStorage.getItem('dreams-first-order-promo-dismissed') === 'true') return undefined;
+    } catch {
+      if (subscribed) return undefined;
+    }
+    const timer = window.setTimeout(() => setOpen(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [pathname, subscribed]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    document.body.classList.add('promo-is-open');
+    return () => document.body.classList.remove('promo-is-open');
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    try {
+      sessionStorage.setItem('dreams-first-order-promo-dismissed', 'true');
+    } catch {
+      // The popup can still be dismissed for this page session.
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    setBusy(true);
+    setStatus({ kind: '', text: '' });
+    try {
+      await onSubmit('/api/promotions/first-order', {
+        email: formData.get('email'),
+        phone: formData.get('phone'),
+        marketingConsent: formData.get('marketingConsent') === 'on',
+      });
+      setComplete(true);
+      setSubscribed(true);
+      try {
+        localStorage.setItem('dreams-first-order-promo-subscribed', 'true');
+      } catch {
+        // Server-side duplicate checks still protect the offer.
+      }
+    } catch (error) {
+      setStatus({ kind: 'error', text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) return null;
+  return (
+    <div className="promo-backdrop" onKeyDown={(event) => { if (event.key === 'Escape' && !busy) close(); }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) close(); }}>
+      <section className="promo-modal" role="dialog" aria-modal="true" aria-labelledby="promo-title">
+        <button className="promo-close" type="button" onClick={close} disabled={busy} aria-label="Close offer"><X size={20} /></button>
+        <div className="promo-image">
+          <img src="/images/African%20Women.jpeg" alt="Women sharing a joyful moment" />
+          <span>CARE, YOUR WAY</span>
+        </div>
+        <div className="promo-content">
+          {complete ? <>
+            <span className="eyebrow">YOU’RE ON THE LIST</span>
+            <h2 id="promo-title">Your first order,<br /><em>7% less.</em></h2>
+            <p>Check your inbox for confirmation. Use your subscribed email or phone at checkout and your discount will apply automatically.</p>
+            <button type="button" className="button button-dark button-wide" onClick={close}>Continue shopping <ArrowRight size={16} /></button>
+          </> : <>
+            <span className="eyebrow">A LITTLE SOMETHING FOR YOU</span>
+            <h2 id="promo-title">Get 7% off<br />your <em>first order.</em></h2>
+            <p>Sign up for thoughtful notes from Dreams and your first-order discount will be applied automatically at checkout.</p>
+            <form className="site-form promo-form" onSubmit={handleSubmit}>
+              <label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@example.com" /></label>
+              <label>Phone number <span>(optional)</span><input name="phone" type="tel" autoComplete="tel" maxLength="40" placeholder="+254 ..." /></label>
+              <label className="consent-label"><input type="checkbox" name="marketingConsent" required /><span>I agree to receive marketing emails and accept the <Link to="/privacy" onClick={close}>Privacy Policy</Link>.</span></label>
+              {status.text && <p className={`form-status ${status.kind}`} role="status">{status.text}</p>}
+              <button className="button button-dark button-wide" disabled={busy}>{busy ? 'Signing you up…' : 'UNLOCK MY 7% DISCOUNT'} <ArrowRight size={16} /></button>
+            </form>
+            <p className="promo-terms">One offer per email address or phone number. Available to new customers on their first order.</p>
+          </>}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function cartCountLabel(count) {
@@ -985,7 +1088,7 @@ function App() {
     <Route path="/contact" element={<Contact onSubmit={submit} />} />
     <Route path="/wholesale" element={<Wholesale onSubmit={submit} />} />
     <Route path="*" element={<NotFound />} />
-  </Routes><PagePhotoBand /><Footer /><FloatingWhatsApp /><MobileTabBar cartCount={cartCount} />{toast && <div className="toast" role="status"><Check size={17} /> {toast}<button onClick={() => navigate('/cart')}>View bag</button></div>}</>;
+  </Routes><PagePhotoBand /><Footer /><FloatingWhatsApp /><MobileTabBar cartCount={cartCount} /><FirstOrderOffer pathname={location.pathname} onSubmit={submit} />{toast && <div className="toast" role="status"><Check size={17} /> {toast}<button onClick={() => navigate('/cart')}>View bag</button></div>}</>;
 }
 
 export default App;

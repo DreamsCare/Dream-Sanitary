@@ -8,6 +8,7 @@ export function formatOrderSummary(order) {
     ...order.products.map((product) =>
       `${product.name} (${product.size}) x ${product.quantity} @ ${money(product.unitPrice)} each: ${money(product.lineTotal)}`),
     `Products subtotal: ${money(order.subtotal)}`,
+    ...(order.discountAmount ? [`First-order discount: -${money(order.discountAmount)}`] : []),
     `Delivery zone: ${order.deliveryZoneLabel}`,
     `Delivery fee: ${order.deliveryFee ? money(order.deliveryFee) : 'Free'}`,
     `Total: ${money(order.total)}`,

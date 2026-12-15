@@ -28,6 +28,12 @@ test('order email summary includes line pricing, delivery fee and full total', (
   assert.match(summary, /Total: KSh 1,800/);
 });
 
+test('order email summary includes an eligible first-order discount', () => {
+  const summary = formatOrderSummary({ ...order, discountAmount: 105, total: 1695 });
+  assert.match(summary, /First-order discount: -KSh 105/);
+  assert.match(summary, /Total: KSh 1,695/);
+});
+
 test('delivery email details include address, recipient and delivery estimate', () => {
   const details = formatDeliveryDetails(order);
   assert.match(details, /Nairobi, Nairobi, Westlands, ABC Place/);

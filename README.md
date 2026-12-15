@@ -50,7 +50,7 @@ The Express server serves `client/dist` after the frontend is built. For Netlify
 
 - Responsive React storefront with product details, cart and M-Pesa STK checkout through MegaPay.
 - Express API with product catalogue, contact/wholesale enquiries, MegaPay payment initiation, webhook verification and payment-status endpoints.
-- Branded HTML emails with a plain-text fallback for contact and wholesale enquiries, newsletter subscribers, order receipts and payment updates. After an STK request is accepted, the customer and business receive the complete order summary and pending-payment status. Both parties receive a payment confirmation only after MegaPay verifies payment, or a failure/cancellation notice if it does not complete.
+- Branded HTML emails with a plain-text fallback for contact and wholesale enquiries, newsletter subscribers, first-order promotion signups, order receipts and payment updates. Eligible new customers receive 7% off their first order automatically when they check out using their subscribed email or phone number. After an STK request is accepted, the customer and business receive the complete order summary and pending-payment status. Both parties receive a payment confirmation only after MegaPay verifies payment, or a failure/cancellation notice if it does not complete.
 - M-Pesa payments are initiated server-side, and orders remain awaiting payment until MegaPay's transaction status is verified. Confirmed cancellations are stored as `cancelled`/`payment_cancelled` and shown distinctly at checkout; failed or cancelled STK requests never mark orders paid.
 - PostgreSQL schema for catalogue entries, orders, order items, payments, newsletter subscribers and enquiries.
 - Product imagery supplied in `Dreams Sanitary Images`.

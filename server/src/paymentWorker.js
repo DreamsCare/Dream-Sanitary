@@ -35,7 +35,7 @@ async function finalizePayment(payment, result) {
               o.order_number, o.customer_name, o.customer_email, o.customer_phone,
               o.delivery_zone, o.delivery_county, o.delivery_town,
               o.delivery_area, o.delivery_landmark, o.recipient_name, o.recipient_phone,
-              o.delivery_notes, o.subtotal, o.delivery_fee, o.total
+              o.delivery_notes, o.subtotal, o.discount_amount, o.delivery_fee, o.total
        FROM payments p
        JOIN orders o ON o.id = p.order_id
        WHERE p.id = $1
@@ -99,6 +99,7 @@ async function finalizePayment(payment, result) {
       recipientPhone: current.recipient_phone || current.customer_phone,
       deliveryNotes: current.delivery_notes,
       subtotal: Number(current.subtotal),
+      discountAmount: Number(current.discount_amount),
       deliveryFee: Number(current.delivery_fee),
       total: Number(current.total),
       products: items.map((item) => ({

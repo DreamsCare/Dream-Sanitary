@@ -189,6 +189,92 @@ app.post('/api/newsletter', async (req, res, next) => {
   }
 });
 
+app.post('/api/promotions/first-order', async (req, res, next) => {
+  let client;
+  let transactionStarted = false;
+  try {
+    const body = req.body || {};
+    const subscriberEmail = email(body.email);
+    const rawPhone = text(body.phone, 'Phone number', { max: 40 });
+    const phone = rawPhone ? normalizeKenyanPhone(rawPhone) : null;
+    if (body.marketingConsent !== true) {
+      throw new Error('Please agree to receive marketing emails to continue.');
+    }
+
+    client = await pool.connect();
+    await client.query('BEGIN');
+    transactionStarted = true;
+    const lockKeys = [`email:${subscriberEmail}`, ...(phone ? [`phone:${phone}`] : [])].sort();
+    for (const lockKey of lockKeys) {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
+    }
+    const { rows: previousOrders } = await client.query(
+      `SELECT 1 FROM orders
+       WHERE lower(customer_email) = $1 OR ($2::text IS NOT NULL AND customer_phone = $2)
+       LIMIT 1`,
+      [subscriberEmail, phone],
+    );
+    if (previousOrders.length) {
+      await client.query('COMMIT');
+      transactionStarted = false;
+      return res.status(409).json({ error: 'This first-order offer is only available to new customers.' });
+    }
+    const { rows } = await client.query(
+      `INSERT INTO first_order_promotions (email, phone, marketing_consent)
+       VALUES ($1, $2, TRUE)
+       ON CONFLICT DO NOTHING
+       RETURNING id`,
+      [subscriberEmail, phone],
+    );
+    if (!rows.length) {
+      await client.query('COMMIT');
+      transactionStarted = false;
+      return res.status(409).json({ error: 'This email address or phone number is already registered for the offer.' });
+    }
+    await enqueueEmail(client, {
+      to: subscriberEmail,
+      subject: 'Your 7% first-order offer from Dreams',
+      text: [
+        'Thank you for subscribing to Dreams marketing updates.',
+        '',
+        'You are eligible for 7% off your first order. Use this email address or the phone number you provided at checkout and the discount will be applied automatically.',
+        'The offer is for one first order and cannot be combined with another signup using the same email address or phone number.',
+        '',
+        'Dreams Period Panties',
+      ].join('\n'),
+    });
+    await enqueueEmail(client, {
+      to: getBusinessEmail(),
+      replyTo: subscriberEmail,
+      subject: 'New 7% first-order promotion subscriber',
+      text: [
+        'A customer subscribed to marketing updates and registered for the 7% first-order offer.',
+        '',
+        `Email: ${subscriberEmail}`,
+        `Phone: ${phone || 'Not provided'}`,
+        'Marketing consent: Yes',
+        'Offer: 7% off their first order when their email address or phone number is used at checkout.',
+      ].join('\n'),
+    });
+    await client.query('COMMIT');
+    transactionStarted = false;
+    notifyEmailWorker();
+    res.status(201).json({ message: 'You are subscribed. Check your email for your 7% first-order offer.' });
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('First-order promotion rollback failed:', rollbackError.message);
+      }
+    }
+    if (error instanceof Error && !('code' in error)) return res.status(400).json({ error: error.message });
+    next(error);
+  } finally {
+    client?.release();
+  }
+});
+
 async function enqueueOrderReceivedEmails(
   queryable,
   orderDetails,
@@ -306,7 +392,8 @@ app.post('/api/orders', async (req, res, next) => {
       [checkoutKey],
     );
     const { rows: [existing] } = await client.query(
-      `SELECT o.order_number AS "orderNumber", o.subtotal, o.delivery_fee AS "deliveryFee",
+      `SELECT o.order_number AS "orderNumber", o.subtotal,
+              o.discount_amount AS "discountAmount", o.delivery_fee AS "deliveryFee",
               o.total, o.customer_phone AS phone,
               p.status AS "paymentStatus", p.transaction_request_id AS "transactionRequestId",
               p.transaction_receipt AS "transactionReceipt",
@@ -344,6 +431,10 @@ app.post('/api/orders', async (req, res, next) => {
           : undefined,
       });
     }
+    const promotionLockKeys = [`email:${customerEmail}`, `phone:${phone}`].sort();
+    for (const lockKey of promotionLockKeys) {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey]);
+    }
     const productIds = [...quantities.keys()];
     const { rows: products } = await client.query(
       `SELECT id, size, name, price FROM products
@@ -356,8 +447,27 @@ app.post('/api/orders', async (req, res, next) => {
       return res.status(400).json({ error: 'One or more products are no longer available. Please refresh your bag.' });
     }
     const subtotal = products.reduce((sum, product) => sum + product.price * quantities.get(product.id), 0);
+    const { rows: [priorOrder] } = await client.query(
+      `SELECT id FROM orders
+       WHERE lower(customer_email) = $1 OR customer_phone = $2
+       ORDER BY created_at
+       LIMIT 1`,
+      [customerEmail, phone],
+    );
+    const { rows: promotions } = await client.query(
+      `SELECT id, redeemed_order_id AS "redeemedOrderId"
+       FROM first_order_promotions
+       WHERE email = $1 OR phone = $2
+       ORDER BY id
+       FOR UPDATE`,
+      [customerEmail, phone],
+    );
+    const discountAmount = !priorOrder && promotions.length
+      && promotions.every((promotion) => !promotion.redeemedOrderId)
+      ? Math.round(subtotal * 0.07)
+      : 0;
     const deliveryFee = deliveryZone.fee;
-    const total = subtotal + deliveryFee;
+    const total = subtotal - discountAmount + deliveryFee;
     if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || !Number.isSafeInteger(total)) {
       await client.query('ROLLBACK');
       transactionStarted = false;
@@ -371,15 +481,27 @@ app.post('/api/orders', async (req, res, next) => {
         (order_number, checkout_key, customer_name, customer_email, customer_phone,
          delivery_address, delivery_zone, delivery_county, delivery_town, delivery_area,
          delivery_landmark, recipient_name, recipient_phone, delivery_notes, subtotal,
-         delivery_fee, total, status, privacy_consent)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'awaiting_payment', TRUE)
+         discount_amount, delivery_fee, total, status, privacy_consent)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'awaiting_payment', TRUE)
        RETURNING id`,
       [
         orderNumber, checkoutKey, name, customerEmail, phone, deliveryAddress, deliveryZone.key,
         deliveryCounty, deliveryTown, deliveryArea, deliveryLandmark, recipientName, recipientPhone,
-        deliveryNotes, subtotal, deliveryFee, total,
+        deliveryNotes, subtotal, discountAmount, deliveryFee, total,
       ],
     );
+    if (discountAmount) {
+      await client.query(
+        'UPDATE first_order_promotions SET redeemed_order_id = $1 WHERE id = ANY($2::bigint[])',
+        [order.id, promotions.map((promotion) => promotion.id)],
+      );
+    } else if (priorOrder && promotions.length) {
+      await client.query(
+        `UPDATE first_order_promotions SET redeemed_order_id = $1
+         WHERE id = ANY($2::bigint[]) AND redeemed_order_id IS NULL`,
+        [priorOrder.id, promotions.map((promotion) => promotion.id)],
+      );
+    }
     for (const product of products) {
       const quantity = quantities.get(product.id);
       await client.query(
@@ -414,6 +536,7 @@ app.post('/api/orders', async (req, res, next) => {
       recipientPhone,
       deliveryNotes,
       subtotal,
+      discountAmount,
       deliveryFee,
       total,
       products: products.map((product) => ({
@@ -476,6 +599,7 @@ app.post('/api/orders', async (req, res, next) => {
         return res.status(202).json({
           orderNumber: orderDetails.orderNumber,
           subtotal: orderDetails.subtotal,
+          discountAmount: orderDetails.discountAmount,
           deliveryFee: orderDetails.deliveryFee,
           total: orderDetails.total,
           paymentStatus: payment?.status || 'pending',
@@ -566,6 +690,7 @@ app.post('/api/orders', async (req, res, next) => {
     res.status(201).json({
       orderNumber: orderDetails.orderNumber,
       subtotal: orderDetails.subtotal,
+      discountAmount: orderDetails.discountAmount,
       deliveryFee: orderDetails.deliveryFee,
       total: orderDetails.total,
       paymentStatus: rows[0].status,
@@ -647,6 +772,7 @@ app.get('/api/payments/:orderNumber', async (req, res, next) => {
     const orderNumber = text(req.params.orderNumber, 'Order number', { required: true, max: 40 });
     const { rows: [payment] } = await pool.query(
       `SELECT o.order_number AS "orderNumber", o.subtotal,
+              o.discount_amount AS "discountAmount",
               o.delivery_fee AS "deliveryFee", o.total,
               p.status AS "paymentStatus",
               p.transaction_receipt AS "transactionReceipt",

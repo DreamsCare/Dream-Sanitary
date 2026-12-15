@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS orders (
   recipient_phone TEXT,
   delivery_notes TEXT NOT NULL DEFAULT '',
   subtotal INTEGER NOT NULL CHECK (subtotal > 0),
+  discount_amount INTEGER NOT NULL DEFAULT 0 CHECK (discount_amount >= 0),
   delivery_fee INTEGER NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0),
   total INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0),
   status TEXT NOT NULL DEFAULT 'awaiting_confirmation',
@@ -51,11 +52,24 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_name TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_phone TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_fee INTEGER NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS total INTEGER NOT NULL DEFAULT 0 CHECK (total >= 0);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount INTEGER NOT NULL DEFAULT 0 CHECK (discount_amount >= 0);
 
 UPDATE orders SET total = subtotal + delivery_fee WHERE total = 0;
 
 CREATE UNIQUE INDEX IF NOT EXISTS orders_checkout_key_idx
   ON orders (checkout_key) WHERE checkout_key IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS first_order_promotions (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  phone TEXT,
+  marketing_consent BOOLEAN NOT NULL DEFAULT FALSE CHECK (marketing_consent = TRUE),
+  redeemed_order_id UUID REFERENCES orders(id),
+  subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS first_order_promotions_phone_idx
+  ON first_order_promotions (phone) WHERE phone IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS order_items (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

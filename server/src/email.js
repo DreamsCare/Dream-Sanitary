@@ -30,7 +30,7 @@ function renderEmailLine(line) {
   const field = line.match(/^([^:]{1,36}):\s*(.*)$/);
   if (field) {
     const [, label, value] = field;
-    const emphasized = ['Order reference', 'Payment status', 'Total'].includes(label);
+    const emphasized = ['Order reference', 'Payment status', 'First-order discount', 'Total'].includes(label);
     const background = label === 'Payment status' ? '#f0dfdf' : emphasized ? '#fbf7f4' : 'transparent';
     const labelStyle = `padding:8px 10px;color:#77716c;font-size:11px;${emphasized ? 'font-weight:700;' : ''}`;
     const valueStyle = `padding:8px 10px;color:${label === 'Total' ? '#712247' : '#24211f'};font-size:${label === 'Total' ? '15px' : '12px'};font-weight:${emphasized ? '700' : '500'};text-align:right;overflow-wrap:anywhere`;

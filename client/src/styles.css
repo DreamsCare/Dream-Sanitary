@@ -506,6 +506,26 @@ h1 em, h2 em { color: var(--berry); font-weight: 500; }
 .checkout-modal .consent-label { font-size: 12px; }
 .checkout-modal .checkout-terms { margin: 13px 0 0; color: #81766f; font-size: 11px; line-height: 1.6; }
 body.checkout-is-open { overflow: hidden; }
+.promo-backdrop { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(27,16,23,.68); backdrop-filter: blur(5px); animation: modal-backdrop-in .2s ease both; }
+.promo-modal { position: relative; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); width: min(100%, 850px); max-height: min(90vh, 700px); overflow: auto; background: var(--white); box-shadow: 0 22px 85px rgba(0,0,0,.28); animation: modal-card-in .28s cubic-bezier(.2,.8,.2,1) both; }
+.promo-close { position: absolute; z-index: 2; top: 14px; right: 14px; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid rgba(36,33,31,.1); border-radius: 50%; background: rgba(255,254,250,.92); cursor: pointer; }
+.promo-image { position: relative; min-height: 540px; overflow: hidden; background: #e8d8d6; }
+.promo-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.promo-image span { position: absolute; right: 17px; bottom: 17px; padding: 9px 11px; background: rgba(255,254,250,.9); color: var(--berry); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.promo-content { align-self: center; padding: 46px clamp(25px, 4vw, 48px); }
+.promo-content h2 { margin: 11px 0 10px; color: var(--ink); font-family: var(--serif); font-size: clamp(36px, 4.5vw, 52px); font-weight: 500; letter-spacing: -.04em; line-height: 1.08; }
+.promo-content > p:not(.promo-terms) { margin: 0 0 20px; color: #716761; font-size: 14px; line-height: 1.75; }
+.promo-form { gap: 12px; }
+.promo-form label { font-size: 12px; }
+.promo-form input:not([type="checkbox"]) { min-height: 45px; font-size: 13px; }
+.promo-form .consent-label { align-items: flex-start; font-size: 11px; line-height: 1.6; }
+.promo-form .consent-label input { margin-top: 2px; }
+.promo-form button { margin-top: 3px; font-size: 12px; letter-spacing: .035em; }
+.promo-terms { margin: 13px 0 0; color: #887e77; font-size: 10px; line-height: 1.6; }
+.checkout-promo-note { margin: 7px 0 0; color: #6d625b; font-size: 11px; line-height: 1.6; }
+.checkout-receipt-summary .receipt-discount { color: var(--berry); }
+.checkout-receipt-summary .receipt-discount strong { color: var(--berry); }
+body.promo-is-open { overflow: hidden; }
 
 .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 13px 16px; background: var(--berry-dark); color: white; box-shadow: 0 8px 30px rgba(0,0,0,.17); font-size: 11px; }
 .toast > svg { color: #dfc786; }
@@ -837,6 +857,13 @@ body.checkout-is-open { overflow: hidden; }
   .size-selector button { min-width: 0; flex: 1; min-height: 44px; font-size: 14px; }
   .size-selection-note { font-size: 14px; }
   .contact-direct a { width: 100%; }
+  .promo-backdrop { padding: 12px; }
+  .promo-modal { grid-template-columns: 1fr; max-height: 94vh; }
+  .promo-image { min-height: 190px; max-height: 28vh; }
+  .promo-content { padding: 25px 22px 23px; }
+  .promo-content h2 { font-size: 35px; }
+  .promo-content > p:not(.promo-terms) { margin-bottom: 14px; font-size: 13px; }
+  .promo-close { top: 10px; right: 10px; }
 }
 
 .announcement { justify-content: flex-start; overflow: hidden; white-space: nowrap; }
