@@ -280,13 +280,14 @@ export const pageContent = {
   },
   privacy: {
     title: 'Privacy Policy',
-    intro: 'Dreams Sanitary Care Company respects the privacy of customers and website visitors. This policy describes how information submitted through orders, enquiry forms and newsletter signups is used.',
+    intro: 'Dreams Sanitary Care Company respects the privacy of customers and website visitors. This policy describes how information submitted through orders, enquiry forms and newsletter signups is used, and how website usage is measured.',
     sections: [
       ['Information we collect', 'Depending on how you use this website, we may collect your name, contact details, M-Pesa phone number, delivery zone and address details, recipient details, delivery instructions, order details, payment reference and receipt, newsletter email address and information submitted through enquiry forms.'],
       ['How we use information', 'We use relevant information to process orders and payments, verify M-Pesa transactions, send payment updates, respond to enquiries, provide customer support, manage newsletter subscriptions and delivery arrangements, and meet applicable legal obligations.'],
       ['Payment information', 'M-Pesa payments are processed by MegaPay. This website does not collect or store your M-Pesa PIN or payment card credentials.'],
-      ['Sharing and security', 'Information may be shared with MegaPay and email service providers when needed to process or verify a payment, respond to you or fulfil an order. We take reasonable measures to protect submitted information.'],
-      ['Your choices', 'You may contact us to unsubscribe from newsletter updates or ask about access to or correction of your personal information, subject to applicable law. Have this policy reviewed against actual business practices and Kenyan data-protection requirements before launch.'],
+      ['Website analytics', 'We use Google Analytics 4 to measure website visits and page views, understand how visitors use the site, and improve it. Google may use cookies or similar technologies to collect usage and device information, such as pages viewed and interactions. We do not intentionally send order, contact-form or newsletter details to Google Analytics. Google processes analytics data on our behalf under its terms and privacy policy.'],
+      ['Sharing and security', 'Information may be shared with MegaPay and email service providers when needed to process or verify a payment, respond to you or fulfil an order. Website usage data is shared with Google Analytics for measurement. We take reasonable measures to protect submitted information.'],
+      ['Your choices', 'You may contact us to unsubscribe from newsletter updates or ask about access to or correction of your personal information, subject to applicable law. You can also use Google’s browser add-on to opt out of Google Analytics. Have this policy and any consent requirements reviewed against actual business practices and applicable data-protection requirements before launch.'],
     ],
   },
   terms: {

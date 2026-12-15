@@ -69,6 +69,10 @@ Have the privacy and terms pages reviewed against actual business practices and 
 
 The client includes page titles and descriptions, canonical and social-sharing metadata, organization/product structured data, `robots.txt` and an XML sitemap for `https://dreamsanitary.com`. The cart and unknown-page views are marked `noindex`. Keep the sitemap in sync when public routes or journal articles change.
 
+### Google Analytics 4
+
+The storefront is connected to GA4 Measurement ID `G-Q17ZKHW7BX`. It sends a page view on initial load and on React Router navigation. After deploying the client, open `https://dreamsanitary.com`, then check **Reports → Realtime** in the matching GA4 property; allow a few minutes and disable ad blockers or tracking protection if the visit does not appear. Test internal navigation as well as the home page. Review the Privacy Policy and confirm any cookie-consent requirements for your visitors and jurisdictions before launch.
+
 These launch steps still require the live domain and verified business accounts:
 
 - Confirm the preferred domain (including whether `www` redirects to the canonical domain), HTTPS, and that production hosting serves the SPA routes and public SEO files correctly.
