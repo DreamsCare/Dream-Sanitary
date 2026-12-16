@@ -125,6 +125,28 @@ CREATE TABLE IF NOT EXISTS inquiries (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS support_conversations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  visitor_name TEXT NOT NULL,
+  visitor_email TEXT,
+  visitor_token_hash CHAR(64) NOT NULL UNIQUE,
+  privacy_consent BOOLEAN NOT NULL DEFAULT FALSE,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE support_conversations
+  ADD COLUMN IF NOT EXISTS privacy_consent BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS support_messages (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  conversation_id UUID NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+  sender TEXT NOT NULL CHECK (sender IN ('visitor', 'support')),
+  body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
   email TEXT PRIMARY KEY,
   privacy_consent BOOLEAN NOT NULL DEFAULT FALSE,
@@ -146,6 +168,8 @@ CREATE TABLE IF NOT EXISTS email_outbox (
 
 CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC);
 CREATE INDEX IF NOT EXISTS inquiries_created_at_idx ON inquiries (created_at DESC);
+CREATE INDEX IF NOT EXISTS support_conversations_updated_at_idx ON support_conversations (updated_at DESC);
+CREATE INDEX IF NOT EXISTS support_messages_conversation_id_idx ON support_messages (conversation_id, id);
 CREATE INDEX IF NOT EXISTS payments_callback_pending_idx ON payments (callback_retry_at, id)
   WHERE status = 'pending' AND callback_payload IS NOT NULL;
 CREATE INDEX IF NOT EXISTS payments_status_check_idx ON payments (status_check_at, id)

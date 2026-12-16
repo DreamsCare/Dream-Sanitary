@@ -16,10 +16,13 @@ import { notifyPaymentWorker, startPaymentWorker } from './paymentWorker.js';
 import {
   assertMegaPayConfiguration, initiateMegaPayStk, normalizeKenyanPhone,
 } from './megapay.js';
+import supportChatRouter from './supportChat.js';
+import { assertSupportConfiguration } from './supportAuth.js';
 import { consent, email, text } from './validation.js';
 
 const app = express();
 const port = Number(process.env.PORT || 5000);
+app.set('trust proxy', 1);
 const configuredOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
@@ -33,8 +36,13 @@ const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 
 app.disable('x-powered-by');
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: allowedOrigins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }));
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json({ limit: '20kb', strict: true }));
+app.use('/api/support', supportChatRouter(pool));
 
 app.get('/health', (_req, res) => {
   res.status(200).json({
@@ -835,6 +843,7 @@ async function start() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be set before starting the server.');
   assertEmailConfiguration();
   assertMegaPayConfiguration();
+  assertSupportConfiguration();
   await initializeDatabase();
   startEmailWorker(pool);
   startPaymentWorker(pool);

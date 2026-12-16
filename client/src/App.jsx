@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Heart, House,
-  Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, Search, ShoppingBag, Sparkles, Store, X,
+  LogOut, Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, Search, Send, ShoppingBag, Sparkles, Store, X,
 } from 'lucide-react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { articles, defweLocations, faqs, pageContent, products as initialProducts, retailStockists, stockistCounties, stockists } from './data.js';
@@ -15,6 +15,49 @@ const supportEmail = 'care@dreamsanitary.com';
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL
   || (import.meta.env.PROD ? 'https://dream-sanitary.onrender.com' : '')).replace(/\/+$/, '');
 const apiUrl = (path) => `${apiBaseUrl}${path}`;
+async function supportRequest(path, { method = 'GET', body, token } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(apiUrl(path), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || 'The support chat could not be reached. Please try again.');
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
+function getSavedSupportChat() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('dreams-support-chat') || 'null');
+    if (stored && /^[\da-f-]{36}$/i.test(stored.id) && /^[\da-f]{64}$/i.test(stored.visitorToken)) {
+      return stored;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function saveSupportChat(chat) {
+  localStorage.setItem('dreams-support-chat', JSON.stringify(chat));
+}
+
+function formatChatTime(date) {
+  return new Date(date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function appendChatMessages(current, incoming) {
+  const seen = new Set(current.map((message) => String(message.id)));
+  return [...current, ...incoming.filter((message) => !seen.has(String(message.id)))];
+}
+
 const deliveryOptions = [
   { value: 'nairobi-cbd', label: 'Nairobi CBD', fee: 0, areas: 'Nairobi CBD' },
   { value: 'nairobi-other', label: 'Other Nairobi', fee: 300, areas: 'Westlands, Dagoretti, Lang’ata, Embakasi, Kasarani, Starehe, Makadara, Kamukunji, Njiru and Kibra' },
@@ -214,6 +257,367 @@ function FloatingWhatsApp() {
     <MessageCircle size={26} strokeWidth={2.2} />
     <span>WhatsApp us</span>
   </a>;
+}
+
+function SupportChatWidget() {
+  const [open, setOpen] = useState(false);
+  const [chat, setChat] = useState(getSavedSupportChat);
+  const [messages, setMessages] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [draft, setDraft] = useState('');
+  const messageEndRef = useRef(null);
+  const lastMessageId = messages[messages.length - 1]?.id || 0;
+
+  useEffect(() => {
+    if (!open || !chat) return undefined;
+    let active = true;
+    let loading = false;
+    const refresh = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const result = await supportRequest(
+          `/support/conversations/${chat.id}/messages?after=${lastMessageId}`,
+          { token: chat.visitorToken },
+        );
+        if (!active) return;
+        if (result.messages.length) {
+          setMessages((current) => appendChatMessages(current, result.messages));
+        }
+        if (result.conversation.status !== chat.status) {
+          const updatedChat = { ...chat, status: result.conversation.status };
+          setChat(updatedChat);
+          try {
+            saveSupportChat(updatedChat);
+          } catch {
+            setNotice('Your chat is available in this tab, but this browser could not save it for later.');
+          }
+        }
+      } catch (error) {
+        if (active) setNotice(error.message);
+      } finally {
+        loading = false;
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [open, chat?.id, chat?.visitorToken, chat?.status, lastMessageId]);
+
+  useEffect(() => {
+    messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages.length]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true);
+    setNotice('');
+    try {
+      if (chat) {
+        const message = await supportRequest(`/support/conversations/${chat.id}/messages`, {
+          method: 'POST',
+          token: chat.visitorToken,
+          body: { message: draft },
+        });
+        setMessages((current) => appendChatMessages(current, [message]));
+      } else {
+        const formData = new FormData(form);
+        const result = await supportRequest('/support/conversations', {
+          method: 'POST',
+          body: {
+            name: formData.get('name'),
+            email: formData.get('email'),
+            message: formData.get('message'),
+            consent: formData.get('consent') === 'on',
+          },
+        });
+        const newChat = {
+          id: result.id,
+          visitorToken: result.visitorToken,
+          visitorName: result.visitorName,
+          visitorEmail: result.visitorEmail,
+          status: result.status,
+        };
+        setChat(newChat);
+        setMessages(result.messages);
+        try {
+          saveSupportChat(newChat);
+        } catch {
+          setNotice('Your chat is open in this tab, but this browser could not save it for later. Keep this tab open.');
+        }
+        form.reset();
+      }
+      setDraft('');
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startNewChat = () => {
+    try {
+      localStorage.removeItem('dreams-support-chat');
+    } catch {
+      setNotice('This browser could not clear the previous chat from local storage.');
+    }
+    setChat(null);
+    setMessages([]);
+    setNotice('');
+  };
+
+  return (
+    <div className="support-chat-widget">
+      {open && <section id="support-chat-panel" className="support-chat-panel" role="region" aria-label="Dreams website support chat">
+        <header className="support-chat-header">
+          <div><span className="support-chat-status-dot" /><strong>Dreams Support</strong><small>Website inbox · Replies appear here</small></div>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"><X size={19} /></button>
+        </header>
+        <div className="support-chat-content">
+          {!chat ? <>
+            <p className="support-chat-welcome">Hello! Leave a message and our team will reply here. You can optionally share an email address for reference.</p>
+            <form className="support-chat-form" onSubmit={handleSubmit}>
+              <label>Your name<input name="name" required maxLength="120" autoComplete="name" /></label>
+              <label>Email <span>(optional)</span><input name="email" type="email" maxLength="254" autoComplete="email" /></label>
+              <label>Your message<textarea name="message" required maxLength="2000" rows="3" value={draft} onChange={(event) => setDraft(event.target.value)} /></label>
+              <label className="support-chat-consent"><input type="checkbox" name="consent" required /><span>I agree to the <Link to="/privacy">Privacy Policy</Link> for handling this support chat.</span></label>
+              {notice && <p className="support-chat-notice" role="alert">{notice}</p>}
+              <button className="support-chat-send" type="submit" disabled={busy}>{busy ? 'Starting chat…' : 'Start chat'} <Send size={15} /></button>
+            </form>
+          </> : <>
+            <div className="support-chat-thread" aria-live="polite">
+              {messages.map((message) => <article key={message.id} className={`support-chat-message ${message.sender === 'visitor' ? 'is-visitor' : 'is-support'}`}>
+                <p>{message.body}</p><time dateTime={message.createdAt}>{formatChatTime(message.createdAt)}</time>
+              </article>)}
+              <div ref={messageEndRef} />
+              {chat.status === 'closed' && <p className="support-chat-closed">This conversation is closed. Start a new chat if you need more help.</p>}
+            </div>
+            {notice && <p className="support-chat-notice" role="alert">{notice}</p>}
+            {chat.status === 'open'
+              ? <form className="support-chat-reply" onSubmit={handleSubmit}>
+                <textarea aria-label="Your message" placeholder="Write a message…" required maxLength="2000" rows="2" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message">{busy ? '…' : <Send size={18} />}</button>
+              </form>
+              : <button className="support-chat-new" type="button" onClick={startNewChat}>Start a new chat</button>}
+          </>}
+        </div>
+      </section>}
+      <button
+        className={`support-chat-launcher${open ? ' is-open' : ''}`}
+        type="button"
+        aria-expanded={open}
+        aria-controls="support-chat-panel"
+        onClick={() => setOpen((current) => !current)}
+      >
+        {open ? <X size={20} /> : <MessageCircle size={21} />}
+        <span>{open ? 'Close chat' : 'Website chat'}</span>
+      </button>
+    </div>
+  );
+}
+
+function SupportDashboard() {
+  const [token, setToken] = useState('');
+  const [password, setPassword] = useState('');
+  const [conversations, setConversations] = useState([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('open');
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const messageCursor = useRef(0);
+
+  usePageMeta('Support inbox', 'Private Dreams website support inbox.', { noindex: true });
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const result = await supportRequest('/support/conversations', { token });
+        if (!active) return;
+        setConversations(result);
+        setSelectedId((current) => current && result.some((conversation) => conversation.id === current)
+          ? current
+          : result[0]?.id || '');
+      } catch (requestError) {
+        if (!active) return;
+        if (requestError.status === 401) setToken('');
+        setError(requestError.message);
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token || !selectedId) {
+      setMessages([]);
+      return undefined;
+    }
+    let active = true;
+    let loading = false;
+    const refresh = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const result = await supportRequest(
+          `/support/dashboard/conversations/${selectedId}/messages?after=${messageCursor.current}`,
+          { token },
+        );
+        if (!active) return;
+        if (result.messages.length) {
+          messageCursor.current = Number(result.messages[result.messages.length - 1].id);
+          setMessages((current) => appendChatMessages(current, result.messages));
+        }
+        setSelectedStatus(result.status);
+        setError('');
+      } catch (requestError) {
+        if (!active) return;
+        if (requestError.status === 401) setToken('');
+        setError(requestError.message);
+      } finally {
+        loading = false;
+      }
+    };
+    messageCursor.current = 0;
+    setMessages([]);
+    refresh();
+    const timer = window.setInterval(refresh, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [token, selectedId]);
+
+  const signIn = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const result = await supportRequest('/support/login', {
+        method: 'POST',
+        body: { password },
+      });
+      setToken(result.token);
+      setPassword('');
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendReply = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const message = await supportRequest(`/support/dashboard/conversations/${selectedId}/reply`, {
+        method: 'POST',
+        token,
+        body: { message: draft },
+      });
+      messageCursor.current = Number(message.id);
+      setMessages((current) => appendChatMessages(current, [message]));
+      setDraft('');
+    } catch (requestError) {
+      if (requestError.status === 401) setToken('');
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateConversationStatus = async () => {
+    const status = selectedStatus === 'open' ? 'closed' : 'open';
+    setBusy(true);
+    setError('');
+    try {
+      const result = await supportRequest(`/support/dashboard/conversations/${selectedId}/status`, {
+        method: 'POST',
+        token,
+        body: { status },
+      });
+      setSelectedStatus(result.status);
+      setConversations((current) => current.map((conversation) => (
+        conversation.id === result.id ? { ...conversation, status: result.status } : conversation
+      )));
+    } catch (requestError) {
+      if (requestError.status === 401) setToken('');
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!token) {
+    return <main className="support-dashboard-login">
+      <form className="support-login-card" onSubmit={signIn}>
+        <span className="eyebrow">DREAMS · CUSTOMER CARE</span>
+        <h1>Support <em>inbox.</em></h1>
+        <p>Sign in with the team support password to view and reply to website chats.</p>
+        <label>Team password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        {error && <p className="support-dashboard-error" role="alert">{error}</p>}
+        <button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={16} /></button>
+      </form>
+    </main>;
+  }
+
+  const selected = conversations.find((conversation) => conversation.id === selectedId);
+  return <main className="support-dashboard">
+    <header className="support-dashboard-header">
+      <div><span className="eyebrow">DREAMS · CUSTOMER CARE</span><h1>Website <em>inbox.</em></h1></div>
+      <button className="support-logout" type="button" onClick={() => { setToken(''); setSelectedId(''); setConversations([]); setMessages([]); }}><LogOut size={16} /> Sign out</button>
+    </header>
+    <div className="support-dashboard-layout">
+      <aside className="support-conversation-list" aria-label="Conversations">
+        <div className="support-list-heading"><h2>Conversations</h2><span>{conversations.filter((conversation) => conversation.status === 'open').length} open</span></div>
+        {conversations.length === 0
+          ? <p className="support-empty">No conversations yet. New website chats will appear here.</p>
+          : conversations.map((conversation) => <button
+            className={`support-conversation-item${selectedId === conversation.id ? ' is-selected' : ''}`}
+            key={conversation.id}
+            type="button"
+            onClick={() => { setSelectedId(conversation.id); setSelectedStatus(conversation.status); setError(''); }}
+          >
+            <span className="support-conversation-top"><strong>{conversation.visitorName}</strong><i className={conversation.status}>{conversation.status}</i></span>
+            <span className="support-conversation-preview">{conversation.lastSender === 'support' ? 'You: ' : ''}{conversation.lastMessage}</span>
+            <small>{new Date(conversation.updatedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</small>
+          </button>)}
+      </aside>
+      <section className="support-conversation-view" aria-label="Selected conversation">
+        {!selected ? <div className="support-empty">Select a conversation to view messages.</div> : <>
+          <header className="support-thread-header">
+            <div><h2>{selected.visitorName}</h2><p>{selected.visitorEmail || 'No email provided'} · Started {new Date(selected.createdAt).toLocaleString()}</p></div>
+            <button type="button" className="support-status-toggle" onClick={updateConversationStatus} disabled={busy}>
+              {selectedStatus === 'open' ? 'Close conversation' : 'Reopen conversation'}
+            </button>
+          </header>
+          <div className="support-thread-messages" aria-live="polite">
+            {messages.map((message) => <article key={message.id} className={`support-chat-message ${message.sender === 'visitor' ? 'is-visitor' : 'is-support'}`}>
+              <p>{message.body}</p><time dateTime={message.createdAt}>{message.sender === 'support' ? 'Dreams Support · ' : ''}{new Date(message.createdAt).toLocaleString()}</time>
+            </article>)}
+          </div>
+          {selectedStatus === 'open' && <form className="support-dashboard-reply" onSubmit={sendReply}>
+            <textarea aria-label="Reply to customer" placeholder="Write a reply…" required maxLength="2000" rows="3" value={draft} onChange={(event) => setDraft(event.target.value)} />
+            <button className="button button-dark" type="submit" disabled={busy || !draft.trim()}>{busy ? 'Sending…' : 'Send reply'} <Send size={16} /></button>
+          </form>}
+        </>}
+        {error && <p className="support-dashboard-error" role="alert">{error}</p>}
+      </section>
+    </div>
+  </main>;
 }
 
 function Footer() {
@@ -1067,6 +1471,8 @@ function App() {
   };
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  if (location.pathname === '/support/inbox') return <SupportDashboard />;
+
   return <><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} /><Routes>
     <Route path="/" element={<Home products={products} onAdd={addToCart} onSubmit={submit} />} />
     <Route path="/shop" element={<Shop products={products} onAdd={addToCart} />} />
@@ -1088,7 +1494,7 @@ function App() {
     <Route path="/contact" element={<Contact onSubmit={submit} />} />
     <Route path="/wholesale" element={<Wholesale onSubmit={submit} />} />
     <Route path="*" element={<NotFound />} />
-  </Routes><PagePhotoBand /><Footer /><FloatingWhatsApp /><MobileTabBar cartCount={cartCount} /><FirstOrderOffer pathname={location.pathname} onSubmit={submit} />{toast && <div className="toast" role="status"><Check size={17} /> {toast}<button onClick={() => navigate('/cart')}>View bag</button></div>}</>;
+  </Routes><PagePhotoBand /><Footer /><FloatingWhatsApp /><SupportChatWidget /><MobileTabBar cartCount={cartCount} /><FirstOrderOffer pathname={location.pathname} onSubmit={submit} />{toast && <div className="toast" role="status"><Check size={17} /> {toast}<button onClick={() => navigate('/cart')}>View bag</button></div>}</>;
 }
 
 export default App;
