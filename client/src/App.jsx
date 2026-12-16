@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Heart, House,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BellOff, Check, ChevronDown, Heart, House,
   LogOut, Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, Search, Send, ShoppingBag, Sparkles, Store, X,
 } from 'lucide-react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -56,6 +56,22 @@ function formatChatTime(date) {
 function appendChatMessages(current, incoming) {
   const seen = new Set(current.map((message) => String(message.id)));
   return [...current, ...incoming.filter((message) => !seen.has(String(message.id)))];
+}
+
+function playSupportNotificationSound(context) {
+  const start = context.currentTime;
+  const oscillator = context.createOscillator();
+  const volume = context.createGain();
+  oscillator.type = 'sine';
+  oscillator.frequency.setValueAtTime(880, start);
+  oscillator.frequency.setValueAtTime(660, start + 0.13);
+  volume.gain.setValueAtTime(0.0001, start);
+  volume.gain.exponentialRampToValueAtTime(0.14, start + 0.025);
+  volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+  oscillator.connect(volume);
+  volume.connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + 0.33);
 }
 
 const deliveryOptions = [
@@ -266,11 +282,16 @@ function SupportChatWidget() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [draft, setDraft] = useState('');
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const [unreadReplies, setUnreadReplies] = useState(0);
   const messageEndRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const loadedChatIdRef = useRef('');
   const lastMessageId = messages[messages.length - 1]?.id || 0;
 
   useEffect(() => {
-    if (!open || !chat) return undefined;
+    if (!chat) return undefined;
+    const loadingHistory = loadedChatIdRef.current !== chat.id;
     let active = true;
     let loading = false;
     const refresh = async () => {
@@ -283,6 +304,28 @@ function SupportChatWidget() {
         );
         if (!active) return;
         if (result.messages.length) {
+          if (loadingHistory) {
+            if (result.messages.length < 100) loadedChatIdRef.current = chat.id;
+          } else {
+            const replies = result.messages.filter((message) => message.sender === 'support');
+            if (replies.length) {
+              setUnreadReplies((current) => open ? current : current + replies.length);
+              if (alertsEnabled) {
+                const context = audioContextRef.current;
+                if (context?.state === 'running') playSupportNotificationSound(context);
+                if (document.hidden && 'Notification' in window && window.Notification.permission === 'granted') {
+                  try {
+                    new window.Notification('Live Support reply', {
+                      body: 'Dreams Support sent you a new reply. Open Live Support to read it.',
+                      tag: `dreams-support-${chat.id}`,
+                    });
+                  } catch {
+                    setNotice('A browser notification could not be shown; the reply is available in Live Support.');
+                  }
+                }
+              }
+            }
+          }
           setMessages((current) => appendChatMessages(current, result.messages));
         }
         if (result.conversation.status !== chat.status) {
@@ -306,7 +349,7 @@ function SupportChatWidget() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [open, chat?.id, chat?.visitorToken, chat?.status, lastMessageId]);
+  }, [open, alertsEnabled, chat?.id, chat?.visitorToken, chat?.status, lastMessageId]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -343,8 +386,10 @@ function SupportChatWidget() {
           visitorEmail: result.visitorEmail,
           status: result.status,
         };
+        loadedChatIdRef.current = result.id;
         setChat(newChat);
         setMessages(result.messages);
+        setUnreadReplies(0);
         try {
           saveSupportChat(newChat);
         } catch {
@@ -368,15 +413,87 @@ function SupportChatWidget() {
     }
     setChat(null);
     setMessages([]);
+    loadedChatIdRef.current = '';
+    setUnreadReplies(0);
     setNotice('');
+  };
+
+  const enableReplyAlerts = async () => {
+    setNotice('');
+    let permissionRequest = Promise.resolve('unsupported');
+    if ('Notification' in window) {
+      try {
+        permissionRequest = window.Notification.permission === 'default'
+          ? window.Notification.requestPermission()
+          : Promise.resolve(window.Notification.permission);
+      } catch {
+        permissionRequest = Promise.resolve('denied');
+      }
+    }
+
+    let soundAvailable = false;
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextConstructor) {
+      try {
+        const context = audioContextRef.current || new AudioContextConstructor();
+        audioContextRef.current = context;
+        await context.resume();
+        playSupportNotificationSound(context);
+        soundAvailable = true;
+      } catch {
+        setNotice('This browser could not enable reply sounds. You can still see new replies in Live Support.');
+      }
+    }
+
+    let permission = 'unsupported';
+    try {
+      permission = await permissionRequest;
+    } catch {
+      permission = 'denied';
+    }
+    if (soundAvailable || permission === 'granted') {
+      setAlertsEnabled(true);
+      if (permission === 'denied') {
+        setNotice('Reply sound is on, but browser notifications were blocked.');
+      } else {
+        setNotice('Reply alerts are enabled while this page is open.');
+      }
+    } else if (!AudioContextConstructor) {
+      setNotice('Reply sounds are not supported in this browser.');
+    }
+  };
+
+  const disableReplyAlerts = () => {
+    setAlertsEnabled(false);
+    setNotice('Reply alerts are off.');
+  };
+
+  const handleLauncherClick = () => {
+    setOpen((current) => {
+      const next = !current;
+      if (next) setUnreadReplies(0);
+      return next;
+    });
   };
 
   return (
     <div className="support-chat-widget">
-      {open && <section id="support-chat-panel" className="support-chat-panel" role="region" aria-label="Dreams website support chat">
+      {open && <section id="support-chat-panel" className="support-chat-panel" role="region" aria-label="Dreams Live Support">
         <header className="support-chat-header">
-          <div><span className="support-chat-status-dot" /><strong>Dreams Support</strong><small>Website inbox · Replies appear here</small></div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"><X size={19} /></button>
+          <div><span className="support-chat-status-dot" /><strong>Live Support</strong><small>Replies appear here</small></div>
+          <div className="support-chat-header-actions">
+            {chat && <button
+              type="button"
+              className="support-chat-alert-toggle"
+              onClick={alertsEnabled ? disableReplyAlerts : enableReplyAlerts}
+              aria-pressed={alertsEnabled}
+              aria-label={alertsEnabled ? 'Turn reply alerts off' : 'Enable reply alerts'}
+            >
+              {alertsEnabled ? <Bell size={16} /> : <BellOff size={16} />}
+              <span>{alertsEnabled ? 'Alerts on' : 'Enable alerts'}</span>
+            </button>}
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close Live Support"><X size={19} /></button>
+          </div>
         </header>
         <div className="support-chat-content">
           {!chat ? <>
@@ -412,10 +529,11 @@ function SupportChatWidget() {
         type="button"
         aria-expanded={open}
         aria-controls="support-chat-panel"
-        onClick={() => setOpen((current) => !current)}
+        onClick={handleLauncherClick}
       >
         {open ? <X size={20} /> : <MessageCircle size={21} />}
-        <span>{open ? 'Close chat' : 'Website chat'}</span>
+        <span>{open ? 'Close Live Support' : 'Live Support'}</span>
+        {!open && unreadReplies > 0 && <span className="support-chat-unread" aria-label={`${unreadReplies} new replies`}>{unreadReplies}</span>}
       </button>
     </div>
   );
@@ -433,7 +551,7 @@ function SupportDashboard() {
   const [error, setError] = useState('');
   const messageCursor = useRef(0);
 
-  usePageMeta('Support inbox', 'Private Dreams website support inbox.', { noindex: true });
+  usePageMeta('Live Support inbox', 'Private Dreams Live Support inbox.', { noindex: true });
 
   useEffect(() => {
     if (!token) return undefined;
@@ -566,7 +684,7 @@ function SupportDashboard() {
       <form className="support-login-card" onSubmit={signIn}>
         <span className="eyebrow">DREAMS · CUSTOMER CARE</span>
         <h1>Support <em>inbox.</em></h1>
-        <p>Sign in with the team support password to view and reply to website chats.</p>
+        <p>Sign in with the team support password to view and reply to Live Support conversations.</p>
         <label>Team password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
         {error && <p className="support-dashboard-error" role="alert">{error}</p>}
         <button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={16} /></button>
@@ -584,7 +702,7 @@ function SupportDashboard() {
       <aside className="support-conversation-list" aria-label="Conversations">
         <div className="support-list-heading"><h2>Conversations</h2><span>{conversations.filter((conversation) => conversation.status === 'open').length} open</span></div>
         {conversations.length === 0
-          ? <p className="support-empty">No conversations yet. New website chats will appear here.</p>
+          ? <p className="support-empty">No conversations yet. New Live Support conversations will appear here.</p>
           : conversations.map((conversation) => <button
             className={`support-conversation-item${selectedId === conversation.id ? ' is-selected' : ''}`}
             key={conversation.id}

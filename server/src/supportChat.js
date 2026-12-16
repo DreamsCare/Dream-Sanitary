@@ -183,9 +183,9 @@ function createSupportChatRouter(pool) {
         );
         await enqueueEmail(client, {
           to: getBusinessEmail(),
-          subject: 'New website support chat message',
+          subject: 'New Live Support chat message',
           text: [
-            `A new website support conversation was started by ${name}.`,
+            `A new Live Support conversation was started by ${name}.`,
             `Email: ${visitorEmail || 'Not provided'}`,
             `Message: ${firstMessage}`,
             '',
@@ -269,9 +269,9 @@ function createSupportChatRouter(pool) {
         );
         await enqueueEmail(client, {
           to: getBusinessEmail(),
-          subject: 'New website support chat message',
+          subject: 'New Live Support chat message',
           text: [
-            `${conversation.visitor_name} sent a new message in the website support inbox.`,
+            `${conversation.visitor_name} sent a new message in the Live Support inbox.`,
             `Email: ${conversation.visitor_email || 'Not provided'}`,
             `Message: ${body}`,
             '',
