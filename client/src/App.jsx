@@ -278,7 +278,7 @@ function SupportChatWidget() {
       loading = true;
       try {
         const result = await supportRequest(
-          `/support/conversations/${chat.id}/messages?after=${lastMessageId}`,
+          `/api/support/conversations/${chat.id}/messages?after=${lastMessageId}`,
           { token: chat.visitorToken },
         );
         if (!active) return;
@@ -319,7 +319,7 @@ function SupportChatWidget() {
     setNotice('');
     try {
       if (chat) {
-        const message = await supportRequest(`/support/conversations/${chat.id}/messages`, {
+        const message = await supportRequest(`/api/support/conversations/${chat.id}/messages`, {
           method: 'POST',
           token: chat.visitorToken,
           body: { message: draft },
@@ -327,7 +327,7 @@ function SupportChatWidget() {
         setMessages((current) => appendChatMessages(current, [message]));
       } else {
         const formData = new FormData(form);
-        const result = await supportRequest('/support/conversations', {
+        const result = await supportRequest('/api/support/conversations', {
           method: 'POST',
           body: {
             name: formData.get('name'),
@@ -440,7 +440,7 @@ function SupportDashboard() {
     let active = true;
     const refresh = async () => {
       try {
-        const result = await supportRequest('/support/conversations', { token });
+        const result = await supportRequest('/api/support/conversations', { token });
         if (!active) return;
         setConversations(result);
         setSelectedId((current) => current && result.some((conversation) => conversation.id === current)
@@ -472,7 +472,7 @@ function SupportDashboard() {
       loading = true;
       try {
         const result = await supportRequest(
-          `/support/dashboard/conversations/${selectedId}/messages?after=${messageCursor.current}`,
+          `/api/support/dashboard/conversations/${selectedId}/messages?after=${messageCursor.current}`,
           { token },
         );
         if (!active) return;
@@ -505,7 +505,7 @@ function SupportDashboard() {
     setBusy(true);
     setError('');
     try {
-      const result = await supportRequest('/support/login', {
+      const result = await supportRequest('/api/support/login', {
         method: 'POST',
         body: { password },
       });
@@ -523,7 +523,7 @@ function SupportDashboard() {
     setBusy(true);
     setError('');
     try {
-      const message = await supportRequest(`/support/dashboard/conversations/${selectedId}/reply`, {
+      const message = await supportRequest(`/api/support/dashboard/conversations/${selectedId}/reply`, {
         method: 'POST',
         token,
         body: { message: draft },
@@ -544,7 +544,7 @@ function SupportDashboard() {
     setBusy(true);
     setError('');
     try {
-      const result = await supportRequest(`/support/dashboard/conversations/${selectedId}/status`, {
+      const result = await supportRequest(`/api/support/dashboard/conversations/${selectedId}/status`, {
         method: 'POST',
         token,
         body: { status },
