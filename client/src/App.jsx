@@ -273,20 +273,203 @@ function HolidayGreetings() {
 }
 
 function FestiveSplash() {
+  const canvasRef = useRef(null);
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 1550);
-    return () => window.clearTimeout(timer);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setVisible(false);
+      return undefined;
+    }
+
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) {
+      console.error('Unable to render fireworks because a 2D canvas is unavailable.');
+      setVisible(false);
+      return undefined;
+    }
+
+    let width = 0;
+    let height = 0;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const rockets = [];
+    const particles = [];
+    const flashes = [];
+    const colors = ['255, 199, 101', '246, 112, 145', '132, 218, 228', '255, 244, 220'];
+    const randomBetween = (min, max) => min + Math.random() * (max - min);
+
+    const resizeCanvas = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    };
+
+    const launchRocket = () => {
+      rockets.push({
+        x: randomBetween(width * 0.12, width * 0.88),
+        y: height + 12,
+        vx: randomBetween(-24, 24),
+        vy: -randomBetween(610, 750),
+        targetY: randomBetween(height * 0.16, height * 0.5),
+        color: colors[Math.floor(Math.random() * colors.length)],
+        trail: [],
+      });
+    };
+
+    const explode = (rocket) => {
+      const count = Math.floor(randomBetween(82, 112));
+      const offset = randomBetween(0, Math.PI * 2);
+      flashes.push({ x: rocket.x, y: rocket.y, color: rocket.color, age: 0, life: 0.22 });
+
+      for (let index = 0; index < count; index += 1) {
+        const angle = offset + (Math.PI * 2 * index) / count + randomBetween(-0.025, 0.025);
+        const speed = randomBetween(115, 310);
+        particles.push({
+          x: rocket.x,
+          y: rocket.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: rocket.color,
+          age: 0,
+          life: randomBetween(1.05, 1.65),
+          bright: Math.random() > 0.8,
+        });
+      }
+    };
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const startedAt = performance.now();
+    let lastFrameAt = startedAt;
+    let nextLaunchAt = 0;
+    let launchCount = 0;
+    let animationFrame;
+
+    const animate = (now) => {
+      const elapsed = now - startedAt;
+      const delta = Math.min((now - lastFrameAt) / 1000, 0.04);
+      lastFrameAt = now;
+
+      context.globalCompositeOperation = 'destination-out';
+      context.fillStyle = 'rgba(0, 0, 0, 0.09)';
+      context.fillRect(0, 0, width, height);
+      context.globalCompositeOperation = 'lighter';
+
+      if (launchCount < 4 && elapsed >= nextLaunchAt) {
+        launchRocket();
+        launchCount += 1;
+        nextLaunchAt = launchCount * 650;
+      }
+
+      for (let index = rockets.length - 1; index >= 0; index -= 1) {
+        const rocket = rockets[index];
+        rocket.x += rocket.vx * delta;
+        rocket.y += rocket.vy * delta;
+        rocket.vy += 210 * delta;
+        rocket.trail.push({ x: rocket.x, y: rocket.y });
+        if (rocket.trail.length > 9) rocket.trail.shift();
+
+        context.beginPath();
+        rocket.trail.forEach((point, trailIndex) => {
+          if (trailIndex === 0) context.moveTo(point.x, point.y);
+          else context.lineTo(point.x, point.y);
+        });
+        context.strokeStyle = `rgba(${rocket.color}, 0.82)`;
+        context.lineWidth = 2;
+        context.shadowBlur = 12;
+        context.shadowColor = `rgb(${rocket.color})`;
+        context.stroke();
+        context.shadowBlur = 0;
+
+        if (rocket.y <= rocket.targetY || rocket.vy >= -35) {
+          explode(rocket);
+          rockets.splice(index, 1);
+        }
+      }
+
+      for (let index = flashes.length - 1; index >= 0; index -= 1) {
+        const flash = flashes[index];
+        flash.age += delta;
+        if (flash.age >= flash.life) {
+          flashes.splice(index, 1);
+          continue;
+        }
+
+        const opacity = 1 - flash.age / flash.life;
+        const radius = 72 * (flash.age / flash.life);
+        const glow = context.createRadialGradient(flash.x, flash.y, 0, flash.x, flash.y, radius);
+        glow.addColorStop(0, `rgba(255, 255, 255, ${opacity})`);
+        glow.addColorStop(0.18, `rgba(${flash.color}, ${opacity * 0.72})`);
+        glow.addColorStop(1, `rgba(${flash.color}, 0)`);
+        context.fillStyle = glow;
+        context.beginPath();
+        context.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      for (let index = particles.length - 1; index >= 0; index -= 1) {
+        const particle = particles[index];
+        const previousX = particle.x;
+        const previousY = particle.y;
+        particle.age += delta;
+
+        if (particle.age >= particle.life) {
+          particles.splice(index, 1);
+          continue;
+        }
+
+        const drag = Math.pow(0.986, delta * 60);
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        particle.vx *= drag;
+        particle.vy = particle.vy * drag + 205 * delta;
+        const opacity = 1 - particle.age / particle.life;
+
+        context.beginPath();
+        context.moveTo(previousX, previousY);
+        context.lineTo(particle.x, particle.y);
+        context.strokeStyle = `rgba(${particle.color}, ${opacity * 0.8})`;
+        context.lineWidth = particle.bright ? 1.8 : 1;
+        context.shadowBlur = particle.bright ? 8 : 2;
+        context.shadowColor = `rgb(${particle.color})`;
+        context.stroke();
+
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.bright ? 1.8 : 1.15, 0, Math.PI * 2);
+        context.fillStyle = `rgba(255, 250, 235, ${opacity})`;
+        context.fill();
+      }
+      context.shadowBlur = 0;
+
+      if (elapsed >= 5200 || (launchCount === 4 && elapsed > 3300 && rockets.length === 0 && particles.length === 0)) {
+        context.clearRect(0, 0, width, height);
+        setVisible(false);
+        return;
+      }
+
+      animationFrame = window.requestAnimationFrame(animate);
+    };
+
+    animationFrame = window.requestAnimationFrame(animate);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      window.removeEventListener('resize', resizeCanvas);
+      context.clearRect(0, 0, width, height);
+    };
   }, []);
 
   if (!visible) return null;
 
   return (
     <div className="festive-splash" aria-hidden="true">
-      <span className="festive-firework festive-firework-one" />
-      <span className="festive-firework festive-firework-two" />
-      <span className="festive-firework festive-firework-three" />
+      <canvas ref={canvasRef} className="festive-fireworks-canvas" />
     </div>
   );
 }
