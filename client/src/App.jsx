@@ -292,7 +292,7 @@ function FestiveSplash() {
 
     let width = 0;
     let height = 0;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1);
     const rockets = [];
     const particles = [];
     const flashes = [];
@@ -322,7 +322,7 @@ function FestiveSplash() {
     };
 
     const explode = (rocket) => {
-      const count = Math.floor(randomBetween(82, 112));
+      const count = Math.floor(randomBetween(135, 160));
       const offset = randomBetween(0, Math.PI * 2);
       flashes.push({ x: rocket.x, y: rocket.y, color: rocket.color, age: 0, life: 0.22 });
 
@@ -336,8 +336,8 @@ function FestiveSplash() {
           vy: Math.sin(angle) * speed,
           color: rocket.color,
           age: 0,
-          life: randomBetween(1.05, 1.65),
-          bright: Math.random() > 0.8,
+          life: randomBetween(0.95, 1.45),
+          bright: Math.random() > 0.72,
         });
       }
     };
@@ -353,13 +353,18 @@ function FestiveSplash() {
 
     const animate = (now) => {
       const elapsed = now - startedAt;
-      const delta = Math.min((now - lastFrameAt) / 1000, 0.04);
+      const frameDuration = now - lastFrameAt;
+      if (frameDuration < 1000 / 30) {
+        animationFrame = window.requestAnimationFrame(animate);
+        return;
+      }
+
+      const delta = Math.min(frameDuration / 1000, 0.05);
       lastFrameAt = now;
 
-      context.globalCompositeOperation = 'destination-out';
-      context.fillStyle = 'rgba(0, 0, 0, 0.09)';
-      context.fillRect(0, 0, width, height);
-      context.globalCompositeOperation = 'lighter';
+      context.globalAlpha = 1;
+      context.clearRect(0, 0, width, height);
+      context.globalCompositeOperation = 'source-over';
 
       if (launchCount < 4 && elapsed >= nextLaunchAt) {
         launchRocket();
@@ -381,11 +386,12 @@ function FestiveSplash() {
           else context.lineTo(point.x, point.y);
         });
         context.strokeStyle = `rgba(${rocket.color}, 0.82)`;
-        context.lineWidth = 2;
-        context.shadowBlur = 12;
-        context.shadowColor = `rgb(${rocket.color})`;
+        context.lineWidth = 1.6;
         context.stroke();
-        context.shadowBlur = 0;
+        context.beginPath();
+        context.arc(rocket.x, rocket.y, 1.8, 0, Math.PI * 2);
+        context.fillStyle = `rgb(${rocket.color})`;
+        context.fill();
 
         if (rocket.y <= rocket.targetY || rocket.vy >= -35) {
           explode(rocket);
@@ -413,6 +419,7 @@ function FestiveSplash() {
         context.fill();
       }
 
+      const particleGroups = new Map();
       for (let index = particles.length - 1; index >= 0; index -= 1) {
         const particle = particles[index];
         const previousX = particle.x;
@@ -430,22 +437,46 @@ function FestiveSplash() {
         particle.vx *= drag;
         particle.vy = particle.vy * drag + 205 * delta;
         const opacity = 1 - particle.age / particle.life;
+        const opacityLevel = Math.max(1, Math.ceil(opacity * 4)) / 4;
+        const groupKey = `${particle.color}-${particle.bright}-${opacityLevel}`;
+        let group = particleGroups.get(groupKey);
 
+        if (!group) {
+          group = {
+            color: particle.color,
+            bright: particle.bright,
+            opacity: opacityLevel,
+            trails: [],
+            sparks: [],
+          };
+          particleGroups.set(groupKey, group);
+        }
+
+        group.trails.push([previousX, previousY, particle.x, particle.y]);
+        group.sparks.push([particle.x, particle.y]);
+      }
+
+      particleGroups.forEach((group) => {
+        context.globalAlpha = group.opacity;
         context.beginPath();
-        context.moveTo(previousX, previousY);
-        context.lineTo(particle.x, particle.y);
-        context.strokeStyle = `rgba(${particle.color}, ${opacity * 0.8})`;
-        context.lineWidth = particle.bright ? 1.8 : 1;
-        context.shadowBlur = particle.bright ? 8 : 2;
-        context.shadowColor = `rgb(${particle.color})`;
+        group.trails.forEach(([startX, startY, endX, endY]) => {
+          context.moveTo(startX, startY);
+          context.lineTo(endX, endY);
+        });
+        context.strokeStyle = `rgb(${group.color})`;
+        context.lineWidth = group.bright ? 1.5 : 0.9;
         context.stroke();
 
         context.beginPath();
-        context.arc(particle.x, particle.y, particle.bright ? 1.8 : 1.15, 0, Math.PI * 2);
-        context.fillStyle = `rgba(255, 250, 235, ${opacity})`;
+        const radius = group.bright ? 1.6 : 1;
+        group.sparks.forEach(([x, y]) => {
+          context.moveTo(x + radius, y);
+          context.arc(x, y, radius, 0, Math.PI * 2);
+        });
+        context.fillStyle = group.bright ? 'rgb(255, 250, 235)' : `rgb(${group.color})`;
         context.fill();
-      }
-      context.shadowBlur = 0;
+      });
+      context.globalAlpha = 1;
 
       if (elapsed >= 5200 || (launchCount === 4 && elapsed > 3300 && rockets.length === 0 && particles.length === 0)) {
         context.clearRect(0, 0, width, height);
