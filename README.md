@@ -69,7 +69,7 @@ Have the privacy and terms pages reviewed against actual business practices and 
 
 ## SEO and search visibility
 
-The client includes page titles and descriptions, canonical and social-sharing metadata, organization/product structured data, `robots.txt` and an XML sitemap for `https://dreamsanitary.com`. The cart and unknown-page views are marked `noindex`. Keep the sitemap in sync when public routes or journal articles change.
+The client prerenders every URL in `client/public/sitemap.xml` during `npm run build --workspace client`. Each listed route gets its own HTML document with the rendered page content, title, description, canonical URL and social-sharing metadata before JavaScript runs. Product pages also include product structured data. The cart, support inbox and unknown-page views remain `noindex` and are not listed in the sitemap. Keep the sitemap in sync when public routes or journal articles change; the build fails if a listed page has no indexable route metadata.
 
 ### Google Analytics 4
 
@@ -78,9 +78,10 @@ The storefront is connected to GA4 Measurement ID `G-Q17ZKHW7BX`. It sends a pag
 These launch steps still require the live domain and verified business accounts:
 
 - Confirm the preferred domain (including whether `www` redirects to the canonical domain), HTTPS, and that production hosting serves the SPA routes and public SEO files correctly.
-- Verify the site in Google Search Console and Bing Webmaster Tools, then submit `https://dreamsanitary.com/sitemap.xml` and resolve any crawl/indexing issues.
+- Verify the site in Google Search Console and Bing Webmaster Tools, submit `https://dreamsanitary.com/sitemap.xml`, and use URL Inspection on the shop, size guide, product, postpartum and journal pages. Request recrawling after deployment, then check the indexing reports for crawl errors or pages discovered but not indexed; submission does not guarantee inclusion or rankings.
 - Create or claim Google Business Profile and Bing Places listings only if the business meets their eligibility rules. Verify the business name, customer-facing address or service area, category, phone, hours and photos; do not publish an unverified address.
 - Review every product, sizing, price, delivery, health and availability statement against current packaging and operations. Structured product prices must match the live catalogue.
-- Add official social-profile links when confirmed and earn genuine customer reviews and relevant links over time. Search sitelinks, local panels, rankings and rich results are selected by search platforms; markup and setup cannot guarantee them.
+- Link the website from official Instagram, Facebook, TikTok and LinkedIn profiles, and link those profiles back to the website. Add confirmed profile URLs to the site's social metadata only after verifying ownership; never guess handles or add unclaimed accounts.
+- Build off-site authority gradually through accurate retailer listings, relevant Kenyan women's-health and retail partnerships, useful expert-reviewed content, and genuine customer reviews. Do not buy links or reviews. Search sitelinks, local panels, rankings and rich results are selected by search platforms; markup and setup cannot guarantee them.
 
-The storefront is a client-rendered React SPA. Search engines that execute JavaScript can render it, but server-side rendering or prerendering is not configured; some crawlers and social preview bots may not see route-specific content or metadata. Consider prerendering before launch if broad crawler and social-card compatibility is required.
+If an outdated job-board listing exposes `care@dreamsanitary.com`, update or remove that listing at its source; the website cannot control third-party snippets. Keep the public contact page and business directory details consistent so search engines can associate the address with the brand.

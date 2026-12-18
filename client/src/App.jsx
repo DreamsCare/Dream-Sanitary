@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BellOff, Check, ChevronDown, Heart, House,
   LogOut, Mail, MapPin, Menu, MessageCircle, Minus, Pause, Play, Plus, Search, Send, ShoppingBag, Sparkles, Store, X,
@@ -8,6 +8,7 @@ import { articles, defweLocations, faqs, pageContent, products as initialProduct
 
 const money = (amount) => `KSh ${Number(amount).toLocaleString('en-KE')}`;
 const siteUrl = 'https://dreamsanitary.com';
+export const SeoMetadataContext = createContext(null);
 const whatsappUrl = 'https://wa.me/254722212212';
 const websiteWhatsAppMessage = 'Hello, I found Dreams through your website and would like to know more.';
 const whatsappLink = (message = websiteWhatsAppMessage) => `${whatsappUrl}?text=${encodeURIComponent(message)}`;
@@ -114,13 +115,16 @@ function setMetaTag(attribute, key, content) {
 
 function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
   const { pathname } = useLocation();
+  const seoMetadata = useContext(SeoMetadataContext);
+  const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Period Protection reimagined';
+  const pageDescription = description || (title
+    ? `${title}. Explore Dreams period panties, product information and customer support in Kenya.`
+    : 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+  const canonicalPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const canonicalUrl = new URL(canonicalPath, siteUrl).href;
+  if (seoMetadata) Object.assign(seoMetadata, { title: pageTitle, description: pageDescription, noindex, canonicalUrl, structuredData });
+
   useEffect(() => {
-    const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Period Protection reimagined';
-    const pageDescription = description || (title
-      ? `${title}. Explore Dreams period panties, product information and customer support in Kenya.`
-      : 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
-    const canonicalPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
-    const canonicalUrl = new URL(canonicalPath, siteUrl).href;
     const socialImage = `${siteUrl}/images/Pink%20Satin%20Period%20Care%20Portrait.png`;
 
     document.title = pageTitle;
@@ -159,7 +163,7 @@ function usePageMeta(title, description, { noindex = false, structuredData } = {
       schemaScript?.remove();
     }
     window.scrollTo(0, 0);
-  }, [title, description, noindex, pathname, structuredData]);
+  }, [pageTitle, pageDescription, noindex, pathname, canonicalUrl, structuredData]);
 }
 
 function Header({ cartCount }) {
@@ -188,10 +192,10 @@ function Header({ cartCount }) {
       <header className="site-header">
         <Link to="/" className="brand" aria-label="Dreams home">
           <img src="/images/Dreams Santary Icon without BG.png" alt="" />
-          <span><b>DREAMS</b><small>PERIOD PANTIES</small></span>
+          <span><b>DREAMS</b>{' '}<small>PERIOD PANTIES</small></span>
         </Link>
         <nav id="main-navigation" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
-          {links.map(([label, path]) => <NavLink key={path} to={path}>{label}</NavLink>)}
+          {links.map(([label, path]) => <NavLink key={path} to={path}>{label}{' '}</NavLink>)}
           <Link className="nav-mobile-cta" to="/contact">Contact us <ArrowUpRight size={15} /></Link>
         </nav>
         <div className="header-actions">
@@ -554,7 +558,7 @@ function FloatingWhatsApp() {
 
 function SupportChatWidget() {
   const [open, setOpen] = useState(false);
-  const [chat, setChat] = useState(getSavedSupportChat);
+  const [chat, setChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -565,6 +569,10 @@ function SupportChatWidget() {
   const audioContextRef = useRef(null);
   const loadedChatIdRef = useRef('');
   const lastMessageId = messages[messages.length - 1]?.id || 0;
+
+  useEffect(() => {
+    setChat(getSavedSupportChat());
+  }, []);
 
   useEffect(() => {
     if (!chat) return undefined;
@@ -1026,9 +1034,9 @@ function Footer() {
           <a className="footer-contact-link" href={whatsappLink()} target="_blank" rel="noreferrer"><MessageCircle size={15} /> +254 722 212 212</a>
           <a className="footer-contact-link" href={`mailto:${supportEmail}`}><Mail size={15} /> {supportEmail}</a>
         </div>
-        <div className="footer-column"><h3>Explore</h3><Link to="/shop">Shop all</Link><Link to="/where-to-buy">Where to buy</Link><Link to="/about">Our story</Link><Link to="/period-care">Period care guide</Link><Link to="/postpartum-care">Postpartum care</Link><Link to="/journal">Care journal</Link><Link to="/wholesale">Partner with us</Link></div>
-        <div className="footer-column"><h3>We're here to help</h3><Link to="/size-guide">Size guide</Link><Link to="/how-it-works">How it works</Link><Link to="/faq">FAQs</Link><Link to="/delivery">Delivery information</Link><Link to="/returns">Returns & refunds</Link><Link to="/contact">Contact us</Link></div>
-        <div className="footer-column"><h3>The details</h3><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms & conditions</Link><Link to="/contact">Contact us <ArrowUpRight size={13} /></Link><Link to="/wholesale">Wholesale enquiry</Link><span>Kenya · KSh</span></div>
+        <div className="footer-column"><h3>Explore</h3><Link to="/shop">Shop all</Link>{' '}<Link to="/where-to-buy">Where to buy</Link>{' '}<Link to="/about">Our story</Link>{' '}<Link to="/period-care">Period care guide</Link>{' '}<Link to="/postpartum-care">Postpartum care</Link>{' '}<Link to="/journal">Care journal</Link>{' '}<Link to="/wholesale">Partner with us</Link></div>
+        <div className="footer-column"><h3>We're here to help</h3><Link to="/size-guide">Size guide</Link>{' '}<Link to="/how-it-works">How it works</Link>{' '}<Link to="/faq">FAQs</Link>{' '}<Link to="/delivery">Delivery information</Link>{' '}<Link to="/returns">Returns & refunds</Link>{' '}<Link to="/contact">Contact us</Link></div>
+        <div className="footer-column"><h3>The details</h3><Link to="/privacy">Privacy policy</Link>{' '}<Link to="/terms">Terms & conditions</Link>{' '}<Link to="/contact">Contact us <ArrowUpRight size={13} /></Link>{' '}<Link to="/wholesale">Wholesale enquiry</Link>{' '}<span>Kenya · KSh</span></div>
       </div>
       <div className="footer-bottom"><span>© {new Date().getFullYear()} Dreams Period Panties · Nairobi, Kenya</span><span>Made with care, for you <Heart size={13} /></span></div>
     </footer>
@@ -1066,8 +1074,12 @@ function DreamsPhotoFilm() {
     { image: '/images/9.jpeg', title: 'Care that goes with you', alt: 'Dreams S/M pack held by a customer' },
   ];
   const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [playing, setPlaying] = useState(false);
   const showMoment = (index) => setActive((index + moments.length) % moments.length);
+
+  useEffect(() => {
+    setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, []);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -1193,7 +1205,7 @@ function Home({ products, onAdd, onSubmit }) {
       </section>
 
       <section className="guide-band">
-        <div className="guide-art"><div className="guide-circle"><span>THE DREAMS<br />SIZE GUIDE</span><span className="guide-size">S/M<br />M/L<br />L/XL</span><ArrowUpRight size={24} /></div></div>
+        <div className="guide-art"><div className="guide-circle"><span>THE DREAMS<br />SIZE GUIDE</span>{' '}<span className="guide-size">S/M<br />M/L<br />L/XL</span><ArrowUpRight size={24} /></div></div>
         <div className="guide-copy"><span className="eyebrow">YOUR COMFORT, YOUR CALL</span><h2>Find the fit that feels <em>right.</em></h2><p>Compare the hip and UK dress-size guides for S/M, M/L and L/XL. Between sizes? Choose the larger size for comfort and coverage.</p><Link to="/size-guide" className="button button-dark">Find your size <ArrowRight size={16} /></Link></div>
       </section>
 
@@ -1230,7 +1242,11 @@ function Home({ products, onAdd, onSubmit }) {
 }
 
 function Shop({ products, onAdd }) {
-  usePageMeta('Shop period panties in Kenya', 'Explore Dreams S/M, M/L and L/XL period panty options, product information and ordering options.');
+  const prices = products.map((product) => `${product.size} ${money(product.price)}`).join(', ');
+  usePageMeta(
+    'Shop period panties in Kenya',
+    `Shop disposable period panties online in Kenya. Choose S/M, M/L or L/XL; each pack contains 10 individually sealed panties. Current prices: ${prices} per pack. Delivery options are shown at checkout.`,
+  );
   return <main id="main" className="inner-page"><div className="page-hero page-hero-plum"><span className="eyebrow">THE DREAMS COLLECTION</span><h1>Good days start<br />with <em>good care.</em></h1><p>Comfortable, discreet protection in S/M, M/L and L/XL. Each pack contains 10 individually sealed panties.</p><span className="page-hero-number">01 / SHOP</span></div><section className="section-shell inner-collection"><div className="collection-note"><span><Sparkles size={16} /> Three sizes to explore</span><Link to="/size-guide">Need a little help? Visit our size guide <ArrowRight size={15} /></Link></div><ProductGrid products={products} onAdd={onAdd} /><div className="soft-callout"><span className="callout-icon"><Heart size={18} /></span><div><h3>Not sure where to start?</h3><p>Compare the indicative hip and UK dress-size ranges in our size guide. Between sizes? Choose the larger size for comfort and coverage.</p></div><Link className="text-button" to="/size-guide">Explore size guide <ArrowRight size={16} /></Link></div></section></main>;
 }
 
@@ -1797,24 +1813,28 @@ function NotFound() {
 
 function App() {
   const products = initialProducts;
-  const [cart, setCart] = useState(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('dreams-cart') || '[]');
-      return Array.isArray(stored)
-        ? stored.filter((item) => products.some((product) => product.id === item.id)
-          && Number.isInteger(item.quantity) && item.quantity > 0)
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState([]);
+  const [cartLoaded, setCartLoaded] = useState(false);
   const [toast, setToast] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    localStorage.setItem('dreams-cart', JSON.stringify(cart));
-  }, [cart]);
+    try {
+      const stored = JSON.parse(localStorage.getItem('dreams-cart') || '[]');
+      setCart(Array.isArray(stored)
+        ? stored.filter((item) => products.some((product) => product.id === item.id)
+          && Number.isInteger(item.quantity) && item.quantity > 0)
+        : []);
+    } catch {
+      setCart([]);
+    }
+    setCartLoaded(true);
+  }, [products]);
+
+  useEffect(() => {
+    if (cartLoaded) localStorage.setItem('dreams-cart', JSON.stringify(cart));
+  }, [cart, cartLoaded]);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return undefined;

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { createRoot } from 'react-dom/client';
+import { hydrateRoot } from 'react-dom/client';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import App from './App.jsx';
 import './styles.css';
@@ -20,8 +20,7 @@ function AnalyticsPageView() {
 
   return null;
 }
-
-createRoot(document.getElementById('root')).render(
+hydrateRoot(document.getElementById('root'),
   <React.StrictMode>
     <BrowserRouter>
       <AnalyticsPageView />
