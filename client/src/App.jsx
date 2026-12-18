@@ -228,6 +228,69 @@ function MobileTabBar({ cartCount }) {
   );
 }
 
+const holidayPhotos = [
+  '/Christmas_images/1.jpg',
+  '/Christmas_images/2.jpg',
+  '/Christmas_images/3.jpg',
+  '/Christmas_images/4.jpg',
+  '/Christmas_images/5.jpg',
+  '/Christmas_images/7.jpg',
+  '/Christmas_images/8.jpg',
+  '/Christmas_images/1eTv8Xadnm3ic6wMSM2DS-2000x3000.jpg',
+];
+const holidayPhotosReverse = [...holidayPhotos].reverse();
+
+function HolidayPhotoRow({ photos, direction }) {
+  const imageGroup = (isDuplicate = false) => (
+    <div className="holiday-photo-group" aria-hidden={isDuplicate || undefined}>
+      {photos.map((src) => <img key={src} src={src} alt="" loading="lazy" decoding="async" />)}
+    </div>
+  );
+
+  return (
+    <div className="holiday-photo-window" aria-hidden="true">
+      <div className={`holiday-photo-track ${direction}`}>
+        {imageGroup()}
+        {imageGroup(true)}
+      </div>
+    </div>
+  );
+}
+
+function HolidayGreetings() {
+  return (
+    <section className="holiday-greetings" aria-labelledby="holiday-greeting-title">
+      <HolidayPhotoRow photos={holidayPhotos} direction="holiday-photo-track-right" />
+      <div className="holiday-greeting-copy">
+        <h2 id="holiday-greeting-title">Season’s Greetings</h2>
+        <p className="holiday-greeting-subtitle">A season of Love, Joy &amp; Beautiful Moments.</p>
+        <p className="holiday-greeting-message">As the year comes to a close, we wish you and your loved ones a wonderful festive season filled with Happiness, Warmth and memorable Moments.</p>
+        <p className="holiday-greeting-signoff">With Love,<br /><b>Dreams Period Panties</b></p>
+      </div>
+      <HolidayPhotoRow photos={holidayPhotosReverse} direction="holiday-photo-track-left" />
+    </section>
+  );
+}
+
+function FestiveSplash() {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 1550);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="festive-splash" aria-hidden="true">
+      <span className="festive-firework festive-firework-one" />
+      <span className="festive-firework festive-firework-two" />
+      <span className="festive-firework festive-firework-three" />
+    </div>
+  );
+}
+
 function PagePhotoBand() {
   const { pathname } = useLocation();
   if (pathname === '/where-to-buy') return null;
@@ -873,6 +936,8 @@ function Home({ products, onAdd, onSubmit }) {
         </div>
         <span className="hero-number">01</span>
       </section>
+
+      <HolidayGreetings />
 
       <section className="benefit-ribbon">
         <div><span>01</span><p>Comfort for<br /><b>everyday care</b></p></div>
@@ -1589,9 +1654,9 @@ function App() {
   };
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  if (location.pathname === '/support/inbox') return <SupportDashboard />;
+  if (location.pathname === '/support/inbox') return <><FestiveSplash key={location.pathname} /><SupportDashboard /></>;
 
-  return <><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} /><Routes>
+  return <><FestiveSplash key={location.pathname} /><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} /><Routes>
     <Route path="/" element={<Home products={products} onAdd={addToCart} onSubmit={submit} />} />
     <Route path="/shop" element={<Shop products={products} onAdd={addToCart} />} />
     <Route path="/where-to-buy" element={<WhereToBuy />} />
