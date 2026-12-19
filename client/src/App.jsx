@@ -116,10 +116,10 @@ function setMetaTag(attribute, key, content) {
 function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
   const { pathname } = useLocation();
   const seoMetadata = useContext(SeoMetadataContext);
-  const pageTitle = title ? `${title} | Dreams Period Panties` : 'Dreams Period Panties Kenya | Period Protection reimagined';
+  const pageTitle = title ? `${title} | Dreams Period Panties` : 'Period & Sanitary Panties in Kenya | Dreams Period Panties';
   const pageDescription = description || (title
     ? `${title}. Explore Dreams period panties, product information and customer support in Kenya.`
-    : 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+    : 'Shop Dreams disposable period and sanitary panties in Kenya. S/M, M/L, L/XL; 10 per pack from KSh 750. Find Nairobi retailers, delivery and wholesale.');
   const canonicalPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const canonicalUrl = new URL(canonicalPath, siteUrl).href;
   if (seoMetadata) Object.assign(seoMetadata, { title: pageTitle, description: pageDescription, noindex, canonicalUrl, structuredData });
@@ -1125,7 +1125,10 @@ function SectionHeading({ eyebrow, title, copy, link, linkLabel }) {
 function Home({ products, onAdd, onSubmit }) {
   const [newsletterStatus, setNewsletterStatus] = useState({ kind: '', text: '' });
   const [newsletterBusy, setNewsletterBusy] = useState(false);
-  usePageMeta('', 'Discover Dreams period panties in Kenya. Explore available sizes, product details and convenient ordering options.');
+  usePageMeta(
+    'Period & Sanitary Panties in Kenya',
+    'Shop Dreams disposable period and sanitary panties in Kenya. S/M, M/L, L/XL; 10 per pack from KSh 750. Find Nairobi retailers, delivery and wholesale.',
+  );
   const handleNewsletterSubmit = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -1150,8 +1153,8 @@ function Home({ products, onAdd, onSubmit }) {
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow hero-label"><span /> WOMEN’S CARE · KENYA</span>
-          <h1>Period Protection <em>reimagined</em></h1>
-          <p>Disposable period panties designed for comfort, leak protection and peace of mind through every stage of life.</p>
+          <h1>Dreams Period Panties<br /><em>for everyday care.</em></h1>
+          <p>Dreams disposable period panties, also called sanitary panties, are available in S/M, M/L and L/XL. Each pack contains 10 individually sealed panties, with delivery across Kenya.</p>
           <div className="hero-actions"><Link to="/shop" className="button button-dark">Explore the collection <ArrowRight size={17} /></Link><Link to="/size-guide" className="button button-light">Find your size <ArrowDown size={16} /></Link></div>
           <div className="hero-note"><span className="hero-note-icon"><Heart size={16} /></span><span>Pack of 10.<br /><b>Individually sealed.</b></span></div>
         </div>
@@ -1245,9 +1248,9 @@ function Shop({ products, onAdd }) {
   const prices = products.map((product) => `${product.size} ${money(product.price)}`).join(', ');
   usePageMeta(
     'Shop period panties in Kenya',
-    `Shop disposable period panties online in Kenya. Choose S/M, M/L or L/XL; each pack contains 10 individually sealed panties. Current prices: ${prices} per pack. Delivery options are shown at checkout.`,
+    `Shop Dreams disposable period panties and sanitary panties in Kenya. Choose S/M, M/L or L/XL; each pack contains 10 individually sealed panties. Prices: ${prices} per pack. Find Nairobi stockists and delivery across Kenya.`,
   );
-  return <main id="main" className="inner-page"><div className="page-hero page-hero-plum"><span className="eyebrow">THE DREAMS COLLECTION</span><h1>Good days start<br />with <em>good care.</em></h1><p>Comfortable, discreet protection in S/M, M/L and L/XL. Each pack contains 10 individually sealed panties.</p><span className="page-hero-number">01 / SHOP</span></div><section className="section-shell inner-collection"><div className="collection-note"><span><Sparkles size={16} /> Three sizes to explore</span><Link to="/size-guide">Need a little help? Visit our size guide <ArrowRight size={15} /></Link></div><ProductGrid products={products} onAdd={onAdd} /><div className="soft-callout"><span className="callout-icon"><Heart size={18} /></span><div><h3>Not sure where to start?</h3><p>Compare the indicative hip and UK dress-size ranges in our size guide. Between sizes? Choose the larger size for comfort and coverage.</p></div><Link className="text-button" to="/size-guide">Explore size guide <ArrowRight size={16} /></Link></div></section></main>;
+  return <main id="main" className="inner-page"><div className="page-hero page-hero-plum"><span className="eyebrow">THE DREAMS COLLECTION</span><h1>Dreams period panties<br /><em>for everyday care.</em></h1><p>Disposable period panties in S/M, M/L and L/XL. Each pack contains 10 individually sealed panties; prices range from KSh 750 to KSh 800 per pack.</p><span className="page-hero-number">01 / SHOP</span></div><section className="section-shell inner-collection"><div className="collection-note"><span><Sparkles size={16} /> Three sizes to explore</span><Link to="/size-guide">Need a little help? Visit our size guide <ArrowRight size={15} /></Link></div><ProductGrid products={products} onAdd={onAdd} /><div className="soft-callout"><span className="callout-icon"><Heart size={18} /></span><div><h3>Not sure where to start?</h3><p>Compare the indicative hip and UK dress-size ranges in our size guide. Between sizes? Choose the larger size for comfort and coverage.</p></div><Link className="text-button" to="/size-guide">Explore size guide <ArrowRight size={16} /></Link></div></section></main>;
 }
 
 function ProductDetail({ products, onAdd }) {
@@ -1268,7 +1271,13 @@ function ProductDetail({ products, onAdd }) {
       price: Number(product.price),
     },
   }) : undefined, [product]);
-  usePageMeta(product?.name || 'Product details', product?.description, { noindex: !product, structuredData });
+  usePageMeta(
+    product ? `${product.size} disposable period panties in Kenya` : 'Product details',
+    product
+      ? `${product.name}: disposable period and sanitary panties in size ${product.size}. Each pack contains 10 individually sealed panties and costs ${money(product.price)}. Check the size guide and delivery options.`
+      : undefined,
+    { noindex: !product, structuredData },
+  );
   if (!product) return <NotFound />;
   return <main id="main" className="section-shell product-detail"><div className="breadcrumbs"><Link to="/">Home</Link><span>/</span><Link to="/shop">Shop</Link><span>/</span><span>{product.size}</span></div><div className="product-detail-grid"><div className="product-detail-visual"><span className="product-badge">{product.badge}</span><div className="product-detail-gallery">{product.images.map((image, index) => <img key={image} src={image} alt={`${product.alt || product.name} - view ${index + 1}`} />)}</div></div><div className="product-detail-copy"><span className="eyebrow">DREAMS · {product.size}</span><h1>{product.name}</h1><p className="product-detail-intro">{product.description}</p><div className="detail-price">{money(product.price)} <span>per pack</span></div><div className="detail-rule" /><h2>A few details</h2><ul className="detail-list">{product.details.map((detail) => <li key={detail}><Check size={16} />{detail}</li>)}</ul><p className="product-disclaimer">Every pack contains 10 individually sealed panties. Size recommendations are indicative; please see our size guide. Our team confirms availability and delivery before your order is finalized.</p><button className="button button-dark button-wide" onClick={() => onAdd(product)}>Add to bag <Plus size={17} /></button><Link className="product-help-link" to="/size-guide">Want help with sizing? <span>Visit the size guide <ArrowRight size={14} /></span></Link><Link className="product-help-link" to="/contact">Have a question? <span>Contact our team <ArrowRight size={14} /></span></Link></div></div><section className="product-care-note"><span className="eyebrow">A QUICK REMINDER</span><p>Follow the simple wear, removal and disposal steps supplied with Dreams products. Do not flush; always dispose of used panties in the trash.</p><Link to="/how-it-works" className="text-button">Learn how it works <ArrowRight size={15} /></Link></section></main>;
 }
@@ -1357,7 +1366,10 @@ function Contact({ onSubmit }) {
 function Wholesale({ onSubmit }) {
   const [status, setStatus] = useState({ kind: '', text: '' });
   const [busy, setBusy] = useState(false);
-  usePageMeta('Wholesale period panties Kenya | Partner with Dreams');
+  usePageMeta(
+    'Wholesale period panties Kenya',
+    'Wholesale disposable period panties for retailers, stockists and distributors in Kenya and East Africa. Cartons contain 24 packs; contact Dreams for current supply, pricing and delivery details.',
+  );
   const handleSubmit = async (event) => {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -1423,13 +1435,16 @@ function WhereToBuy() {
     setType('');
     setShowAllResults(false);
   };
-  usePageMeta('Where to buy Dreams Period Panties', 'Search Dreams retail stockists and DEFWE distribution locations across Kenya by outlet, town, county or shop type.');
+  usePageMeta(
+    'Where to buy period panties in Kenya',
+    'Find Dreams period panty stockists in Nairobi and across Kenya. Search retailers by county, town or outlet, and confirm availability before visiting. Online delivery is available across Kenya.',
+  );
   return <main id="main" className="where-to-buy-page">
     <section className="shop-first-hero">
       <div className="shop-first-copy">
         <span className="eyebrow"><span className="shop-first-dot" /> SHOP DIRECT FROM DREAMS</span>
-        <h1>Comfort, delivered <em>to you.</em></h1>
-        <p>Choose your size and order Dreams online, with delivery available across Kenya.</p>
+        <h1>Find Dreams period panties <em>near you.</em></h1>
+        <p>Shop Dreams disposable period panties online or search listed retailers in Nairobi and across Kenya. Check stock with the retailer before visiting.</p>
         <div className="shop-first-actions">
           <Link className="button button-dark" to="/shop">Shop Dreams online <ArrowRight size={17} /></Link>
           <a className="shop-first-find" href="#stockist-finder">Rather shop nearby? <span>Find a stockist <ArrowDown size={14} /></span></a>

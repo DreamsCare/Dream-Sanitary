@@ -152,7 +152,7 @@ export const articles = [
     slug: 'how-to-choose-period-panties',
     title: 'How to Choose Period Panties',
     category: 'Choosing a product',
-    description: 'A thoughtful checklist for comparing size, product information, intended use and disposal instructions.',
+    description: 'Learn how to choose disposable period panties by comparing fit, sizing, pack quantity, product instructions and disposal.',
     sections: [
       ['Start with the product information', 'Check whether the product is disposable or reusable, how many pieces are included, and what the manufacturer says it is designed for. Dreams packs contain 10 individually sealed disposable period panties.'],
       ['Choose a size using measurements', 'Compare your hip measurement and UK dress size with the Dreams size guide rather than relying on a size label alone. The chart is indicative; if you are between sizes, choose the larger size for comfort and coverage.'],
@@ -163,25 +163,27 @@ export const articles = [
   },
   {
     slug: 'period-panties-kenya',
-    title: 'Period Panties in Kenya: What to Know Before Buying',
+    title: 'Period Panties in Kenya: Prices, Sizes & Where to Buy',
     category: 'Buying guide',
-    description: 'Compare Dreams period panty sizes, pack contents, prices and delivery options when shopping in Kenya.',
+    description: 'Compare disposable period panties and period underwear in Kenya, including sizes, pack-of-10 prices from KSh 750, Nairobi stockists and online delivery.',
     sections: [
-      ['Know what you are comparing', 'Period panties are underwear-shaped menstrual products, but products can differ in whether they are disposable or reusable, their intended use, pack quantity and instructions. Dreams are disposable; each pack contains 10 individually sealed panties.'],
+      ['Know what you are comparing', 'Period underwear and sanitary panties are terms sellers may use for underwear-shaped menstrual products. Check whether each product is disposable or reusable, its intended use, pack quantity and instructions. Dreams period panties are disposable; each pack contains 10 individually sealed panties.'],
       ['Compare Dreams sizes and prices', 'Dreams lists S/M at KSh 750 per pack and M/L and L/XL at KSh 800 per pack. Check the product pages for the current price and included pack details before ordering.'],
       ['Use the size guide', 'Compare the indicative hip measurements and UK dress-size ranges for S/M, M/L and L/XL. The chart has overlapping ranges; if you are between sizes, the site recommends choosing the larger size for comfort and coverage.'],
       ['Check delivery before you pay', 'Dreams delivers across Kenya. Delivery fees depend on the selected zone and are shown in checkout before payment, so review the full total before approving the M-Pesa prompt.'],
-      ['Find a seller near you', 'Order directly from the Dreams online shop or search the Where to Buy page by town, county or outlet. Retailer stock can change; ask Dreams to confirm availability before making a special trip.'],
+      ['Find period panties in Nairobi and across Kenya', 'Order directly from the Dreams online shop or search the Where to Buy directory by town, county or outlet. It lists retailers in Nairobi and other counties; retailer stock can change, so confirm availability before making a special trip.'],
+      ['Wholesale and distributor enquiries', 'Retailers and distributors in Kenya and East Africa can contact Dreams about current supply, pricing and delivery. Wholesale cartons contain 24 packs; confirm current terms with the team.'],
       ['Choose based on reliable information', 'Read the manufacturer’s product instructions and compare features that matter to your routine. For questions about personal or postpartum suitability, ask a qualified healthcare professional.'],
     ],
   },
   {
     slug: 'disposable-period-panties-vs-other-period-products',
-    title: 'Disposable Period Panties vs Other Period Products',
+    title: 'Disposable Period Panties vs Pads: What to Compare',
     category: 'Period care',
-    description: 'Compare disposable period panties with other menstrual products by fit, instructions, care and disposal.',
+    description: 'Compare disposable period panties with pads and reusable period underwear by fit, intended use, product instructions and disposal.',
     sections: [
-      ['Compare product types', 'Pads are worn externally, while tampons and menstrual cups are used internally and have their own wear, removal and care instructions. Period underwear is worn like underwear; some products are reusable and washed, while Dreams period panties are disposable. Check each product’s packaging to confirm its type and intended use.'],
+      ['Compare disposable panties and pads', 'Pads are worn externally and attach to underwear; period panties are worn like underwear. Disposable and reusable designs have different instructions. Compare the product label, stated intended use, pack contents and disposal or care directions rather than assuming products perform the same way.'],
+      ['Consider other menstrual products', 'Tampons and menstrual cups are used internally and have their own wear, removal and care instructions. Review the manufacturer’s directions for every product you consider.'],
       ['Think about fit and routine', 'Consider the fit you prefer, the instructions you are comfortable following and the products that suit your day-to-day routine. Personal needs differ, so no single menstrual product is right for everyone.'],
       ['Check product details, not assumptions', 'Compare the stated size, pack contents, intended use and manufacturer instructions. For Dreams, each pack contains 10 individually sealed disposable panties, with S/M, M/L and L/XL options listed on the shop.'],
       ['Consider care and disposal', 'Reusable products need cleaning and storage according to their instructions. For disposable products, follow the package directions and local waste guidance; do not flush sanitary products down the toilet.'],
@@ -190,9 +192,9 @@ export const articles = [
   },
   {
     slug: 'postpartum-hygiene-products',
-    title: 'How to Choose a Postpartum Hygiene Product',
+    title: 'Postpartum Disposable Underwear in Kenya: What to Know',
     category: 'Postpartum care',
-    description: 'Practical questions to ask when choosing personal care products after childbirth.',
+    description: 'What to check when choosing disposable postpartum underwear in Kenya, including product labelling, sizing, disposal and when to ask your care team.',
     sections: [
       ['Start with your maternity-care professional', 'Postpartum recovery and bleeding differ from person to person. Ask your midwife, doctor or maternity-care team which products are appropriate for your circumstances, and follow their advice if your needs change.'],
       ['Check the product’s stated use', 'Read the packaging and product page to understand what a product is designed for. Dreams disposable period panties are described for periods and postpartum care, but that does not make them a substitute for individual medical advice.'],
@@ -214,9 +216,9 @@ export const articles = [
   },
   {
     slug: 'period-panty-size-guide',
-    title: 'Understanding Period Panty Sizes',
+    title: 'Period Panty Size Guide: S/M, M/L and L/XL',
     category: 'Sizing',
-    description: 'How to use a size guide and what to do when you need more information.',
+    description: 'Use the Dreams period panty size guide to compare S/M, M/L and L/XL using indicative hip and UK dress-size ranges.',
     sections: [
       ['Start with measurements', 'Use a flexible tape measure around the fullest part of your hips and keep it level. Compare that measurement with the indicative Dreams hip guide as well as the listed UK dress-size range rather than relying on a size label alone.'],
       ['Compare the listed options', 'The Dreams guide lists S/M, M/L and L/XL. The hip ranges overlap, so use the measurements as a guide and consider which fit you prefer. If you are between sizes, the site recommends choosing the larger size for comfort and coverage.'],
