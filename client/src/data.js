@@ -149,6 +149,84 @@ export const stockistCounties = retailStockistGroups.map(({ county }) => county)
 
 export const articles = [
   {
+    slug: 'then-comes-dreams-disposable-period-panties',
+    title: 'Then Comes Dreams Disposable Period Panties',
+    category: 'A personal period-care story',
+    description: 'A personal reflection on the small routines and worries that can come with a period—and finding a disposable option that feels simpler.',
+    cardImage: '/Blog_images/b.jpg',
+    heroImage: '/Blog_images/b.jpg',
+    heroAlt: 'A woman smiling as she sits comfortably on her bed',
+    readingTime: '4 min read',
+    intro: [
+      'Let’s talk about the thing we all pretend is no big deal while quietly planning our entire week around it: your period.',
+      'I want to tell you about the moment I stopped treating it like an emergency and started treating it like a Tuesday.',
+    ],
+    sections: [
+      {
+        heading: 'The old routine (you know it well)',
+        paragraphs: [
+          'Day one arrives, usually uninvited and at the worst possible time. Suddenly you’re running through the mental checklist: Do I have a pad in my bag? Is it the right absorbency? Is the white skirt a mistake? How long until I can get to a bathroom?',
+          'You sit a little stiffer. You check behind you when you stand up. You sleep on a towel, curled in the exact position you’ve learned to trust, and wake at 3 a.m. with a quiet dread. We’ve normalised that low-level stress so completely that we don’t even call it stress anymore. We just call it “that time of the month.”',
+          'I did that for years. I thought it was simply the price of having a cycle.',
+        ],
+      },
+      {
+        heading: 'Then comes Dreams period panties…',
+        paragraphs: [
+          'I was skeptical at first. Underwear that is also a period product sounded like one of those things people rave about online and never mention again after two weeks.',
+          'Then, on a slow Saturday with nowhere to be—and after a night of heavy bleeding—the period panty came to my rescue. No wings to realign. No shifting or bunching. No adjusting every twenty minutes. You step into them like regular underwear; when you’re done, take them off and put them in the bin. No washing, soaking or stained laundry waiting for you.',
+        ],
+        image: '/Blog_images/4.jpeg',
+        imageAlt: 'Dreams L/XL disposable period panties pack beside someone resting in bed',
+      },
+      {
+        heading: 'Why they became my go-to',
+        paragraphs: ['For me, the difference was less fuss and one less thing to plan around. Here are the moments when I especially appreciated them:'],
+        items: [
+          { title: 'They feel familiar.', body: 'Soft, close-fitting and familiar, they feel more like underwear than another thing to manage. I pull them on and carry on with my day.' },
+          { title: 'No laundry drama.', body: 'Reusable options need rinsing and washing. Sometimes you simply don’t have the energy, water or privacy. With a disposable pair, there’s no laundry step afterwards.' },
+          { title: 'Easy to pack for plans.', body: 'Commutes, long meetings, travel days, weddings or a weekend away: packing a few spare pairs can make the day feel simpler, without needing a wet bag or somewhere to wash them.' },
+          { title: 'A more settled bedtime.', body: 'On nights when I want extra reassurance, wearing a pair under my pyjamas helps me feel more at ease and sleep without constantly checking.' },
+          { title: 'More room to enjoy the day.', body: 'When I feel less preoccupied with leaks, it’s easier to get dressed, say yes to plans and take up all the space I deserve.' },
+        ],
+      },
+      {
+        heading: 'A few honest tips',
+        paragraphs: ['A comfortable routine starts with choosing a fit and following the directions on the product pack. Here are a few things I keep in mind:'],
+        items: [
+          { title: 'Check your size.', body: 'Use the Dreams size guide and product-pack guidance to help choose a comfortable fit.' },
+          { title: 'Follow the wear guidance.', body: 'Change when you need to and follow the manufacturer’s instructions; don’t extend wear time just because the fit feels comfortable.' },
+          { title: 'Keep a spare nearby.', body: 'One pair in your handbag, desk drawer or overnight bag can be reassuring when your period arrives unexpectedly.' },
+          { title: 'Plan for bedtime.', body: 'If you find them comfortable, keep a pair within reach for nights when you want to use them.' },
+          { title: 'Wrap and bin properly.', body: 'Roll up and dispose of used panties in a bin. Never flush them down the toilet.' },
+        ],
+      },
+      {
+        heading: 'Who might find them useful?',
+        paragraphs: ['Everyone’s body and flow are different, and the right product is the one that works for you. Disposable period panties may suit you if you:'],
+        items: [
+          'Don’t enjoy the feel of pads.',
+          'Prefer not to use an internally worn product.',
+          'Want an underwear-style option for sleep.',
+          'Travel often or spend long days away from home.',
+          'Would like one less thing to think about.',
+        ],
+      },
+      {
+        heading: 'A little more ease, on your own terms',
+        paragraphs: [
+          'If your flow is very heavy, you have concerns about your cycle, or something feels unusual, talk with a qualified healthcare professional. Your comfort and health come first.',
+          'Getting your period is normal, and it doesn’t have to mean a week of tension and logistics. It can be a week where you reach for something comfortable, wrap yourself in a blanket, make tea and let your body do what it does—without the constant background hum of worry.',
+          'That’s what Dreams period panties gave me: a little peace on days I used to dread. If you’re curious, try a pair on a quiet weekend and see how it feels. Every experience is personal; follow the product instructions and choose what works for you.',
+        ],
+      },
+    ],
+    cta: {
+      title: 'Find Dreams near you',
+      copy: 'Dreams disposable period panties are available in S/M, M/L and L/XL. Shop on our website, search for Dreams on Jumia, or find a listed stockist. Check availability before visiting, or message us and we’ll help you look.',
+    },
+  },
+  {
     slug: 'how-to-choose-period-panties',
     title: 'How to Choose Period Panties',
     category: 'Choosing a product',

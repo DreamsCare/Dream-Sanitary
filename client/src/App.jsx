@@ -113,7 +113,7 @@ function setMetaTag(attribute, key, content) {
   meta.setAttribute('content', content);
 }
 
-function usePageMeta(title, description, { noindex = false, structuredData } = {}) {
+function usePageMeta(title, description, { noindex = false, structuredData, socialImage: socialImagePath } = {}) {
   const { pathname } = useLocation();
   const seoMetadata = useContext(SeoMetadataContext);
   const pageTitle = title ? `${title} | Dreams Period Panties` : 'Period & Sanitary Panties in Kenya | Dreams Period Panties';
@@ -125,7 +125,7 @@ function usePageMeta(title, description, { noindex = false, structuredData } = {
   if (seoMetadata) Object.assign(seoMetadata, { title: pageTitle, description: pageDescription, noindex, canonicalUrl, structuredData });
 
   useEffect(() => {
-    const socialImage = `${siteUrl}/images/Pink%20Satin%20Period%20Care%20Portrait.png`;
+    const socialImage = new URL(socialImagePath || '/images/Pink Satin Period Care Portrait.png', siteUrl).href;
 
     document.title = pageTitle;
     setMetaTag('name', 'description', pageDescription);
@@ -163,7 +163,7 @@ function usePageMeta(title, description, { noindex = false, structuredData } = {
       schemaScript?.remove();
     }
     window.scrollTo(0, 0);
-  }, [pageTitle, pageDescription, noindex, pathname, canonicalUrl, structuredData]);
+  }, [pageTitle, pageDescription, noindex, pathname, canonicalUrl, structuredData, socialImagePath]);
 }
 
 function Header({ cartCount }) {
@@ -1234,7 +1234,7 @@ function Home({ products, onAdd, onSubmit }) {
 
       <section className="journal-preview section-shell">
         <SectionHeading eyebrow="A LITTLE KNOW-HOW" title={<>The care <em>journal.</em></>} copy="Practical information for informed personal care choices." link="/journal" linkLabel="Visit the journal" />
-        <div className="journal-grid">{articles.slice(0, 3).map((article, index) => <Link className={`journal-card journal-card-${index}`} to={`/journal/${article.slug}`} key={article.slug}><span className="journal-number">0{index + 1} / JOURNAL</span><span className="eyebrow">{article.category}</span><h3>{article.title}</h3><p>{article.description}</p><span className="journal-link">Read article <ArrowUpRight size={15} /></span></Link>)}</div>
+        <div className="journal-grid">{articles.slice(0, 3).map((article, index) => <JournalCard article={article} index={index} key={article.slug} />)}</div>
       </section>
 
       <section className="partner-strip"><div><span className="eyebrow">RETAIL & WHOLESALE</span><h2>A good fit for your <em>shelves?</em></h2><p>We welcome pharmacies, supermarkets, retailers, distributors and women’s health partners across Kenya and East Africa. Wholesale cartons contain 24 packs.</p></div><Link to="/wholesale" className="button button-light">Wholesale enquiry <ArrowUpRight size={16} /></Link><span className="partner-flower">✳</span></section>
@@ -1319,17 +1319,125 @@ function FAQPage() {
   return <main id="main" className="inner-page faq-page"><section className="content-hero"><span className="eyebrow">GOOD QUESTIONS, CLEAR ANSWERS</span><h1>A few things<br />you might <em>wonder.</em></h1><p>Here are answers to some of the questions we hear most often. Still curious? We’re only a message away.</p></section><section className="faq-list">{faqs.map(([question, answer], index) => <details className="faq-item" key={question}><summary><span className="faq-index">0{index + 1}</span><b>{question}</b><ChevronDown size={19} /></summary><p>{answer}</p></details>)}</section><div className="faq-contact"><div><span className="eyebrow">DIDN'T FIND YOUR ANSWER?</span><h2>We're here to help.</h2></div><Link className="button button-dark" to="/contact">Send us a note <ArrowRight size={16} /></Link></div></main>;
 }
 
+function JournalCard({ article, index }) {
+  return (
+    <Link className={`journal-card journal-card-${index} ${article.cardImage ? 'journal-card-featured' : ''}`} to={`/journal/${article.slug}`}>
+      {article.cardImage && <img className="journal-card-image" src={article.cardImage} alt="" loading="lazy" />}
+      <div className="journal-card-copy">
+        <span className="journal-number">0{index + 1} / JOURNAL</span>
+        <span className="eyebrow">{article.category}</span>
+        <h3>{article.title}</h3>
+        <p>{article.description}</p>
+        <span className="journal-link">Read article <ArrowUpRight size={15} /></span>
+      </div>
+    </Link>
+  );
+}
+
 function Journal() {
   usePageMeta('Period Care Journal', 'Practical information about menstrual hygiene, sanitary products and personal care.');
-  return <main id="main" className="inner-page journal-page"><section className="page-hero page-hero-cream"><span className="eyebrow">NOTES ON PERSONAL CARE</span><h1>The Dreams<br /><em>care journal.</em></h1><p>Practical information to help you make informed choices about personal care and product use.</p><span className="page-hero-number">06 / STORIES</span></section><section className="section-shell journal-listing"><div className="journal-grid">{articles.map((article, index) => <Link className={`journal-card journal-card-${index % 3}`} to={`/journal/${article.slug}`} key={article.slug}><span className="journal-number">0{index + 1} / JOURNAL</span><span className="eyebrow">{article.category}</span><h3>{article.title}</h3><p>{article.description}</p><span className="journal-link">Read article <ArrowUpRight size={15} /></span></Link>)}</div><p className="editorial-note">Our journal provides general educational information, not medical advice. Product packaging and qualified healthcare guidance should always take precedence.</p></section></main>;
+  return <main id="main" className="inner-page journal-page"><section className="page-hero page-hero-cream"><span className="eyebrow">NOTES ON PERSONAL CARE</span><h1>The Dreams<br /><em>care journal.</em></h1><p>Practical information to help you make informed choices about personal care and product use.</p><span className="page-hero-number">07 / STORIES</span></section><section className="section-shell journal-listing"><div className="journal-grid">{articles.map((article, index) => <JournalCard article={article} index={index} key={article.slug} />)}</div><p className="editorial-note">Our journal provides general educational information, not medical advice. Product packaging and qualified healthcare guidance should always take precedence.</p></section></main>;
 }
 
 function Article() {
   const { slug } = useParams();
   const article = articles.find((item) => item.slug === slug);
-  usePageMeta(article?.title || 'Journal article', article?.description, { noindex: !article });
+  const structuredData = article?.heroImage ? {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.title,
+    description: article.description,
+    image: new URL(article.heroImage, siteUrl).href,
+    mainEntityOfPage: `${siteUrl}/journal/${article.slug}`,
+    publisher: { '@type': 'Organization', name: 'Dreams Period Panties', url: siteUrl },
+  } : undefined;
+  usePageMeta(article?.title || 'Journal article', article?.description, {
+    noindex: !article,
+    socialImage: article?.heroImage,
+    structuredData,
+  });
   if (!article) return <NotFound />;
-  return <main id="main" className="article-page"><div className="article-top"><Link to="/journal"><ArrowLeft size={15} /> Back to journal</Link><span className="eyebrow">{article.category}</span></div><article className="article-content"><span className="eyebrow">THE DREAMS CARE JOURNAL</span><h1>{article.title}</h1><p className="article-lede">{article.description}</p><div className="article-rule" /><div className="article-body">{article.sections.map(([heading, body], index) => <section key={heading}><span className="article-number">0{index + 1}</span><h2>{heading}</h2><p>{body}</p></section>)}</div><aside className="article-reminder"><Heart size={17} /><p>Questions about a Dreams product? <Link to="/contact">Our team is here to help.</Link></p></aside><Link to="/shop" className="button button-dark">Explore Dreams products <ArrowRight size={16} /></Link></article></main>;
+  const isFeatured = Boolean(article.heroImage);
+  return (
+    <main id="main" className={`article-page ${isFeatured ? 'article-feature-page' : ''}`}>
+      <div className="article-top">
+        <Link to="/journal"><ArrowLeft size={15} /> Back to journal</Link>
+        <span className="eyebrow">{isFeatured ? article.readingTime : article.category}</span>
+      </div>
+      <article className={`article-content ${isFeatured ? 'article-feature-content' : ''}`}>
+        {isFeatured ? (
+          <header className="article-feature-hero">
+            <div className="article-feature-copy">
+              <span className="eyebrow">{article.category}</span>
+              <h1>{article.title}</h1>
+              <p className="article-lede">{article.description}</p>
+            </div>
+            <figure className="article-feature-image">
+              <img src={article.heroImage} alt={article.heroAlt} />
+              <figcaption>A little more ease, on your own terms.</figcaption>
+            </figure>
+          </header>
+        ) : (
+          <>
+            <span className="eyebrow">THE DREAMS CARE JOURNAL</span>
+            <h1>{article.title}</h1>
+            <p className="article-lede">{article.description}</p>
+          </>
+        )}
+        {article.intro && <div className="article-intro">{article.intro.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>}
+        <div className="article-rule" />
+        <div className={`article-body ${isFeatured ? 'article-body-featured' : ''}`}>
+          {article.sections.map((entry, index) => {
+            const section = Array.isArray(entry)
+              ? { heading: entry[0], paragraphs: [entry[1]] }
+              : entry;
+            const plainList = section.items?.some((item) => typeof item === 'string');
+            return (
+              <section className={section.image ? 'article-section-with-image' : ''} key={section.heading}>
+                <span className="article-number">0{index + 1}</span>
+                <div className="article-section-copy">
+                  <h2>{section.heading}</h2>
+                  {section.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                  {section.items && (
+                    <ul className={`article-list ${plainList ? 'article-list-plain' : 'article-list-cards'}`}>
+                      {section.items.map((item) => (
+                        <li key={typeof item === 'string' ? item : item.title}>
+                          {typeof item === 'string' ? (
+                            <span>{item}</span>
+                          ) : (
+                            <>
+                              <Check size={16} aria-hidden="true" />
+                              <span><strong>{item.title}</strong> {item.body}</span>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {section.image && <figure className="article-section-image"><img src={section.image} alt={section.imageAlt} loading="lazy" decoding="async" /></figure>}
+              </section>
+            );
+          })}
+        </div>
+        {article.cta ? (
+          <aside className="article-cta">
+            <div><span className="eyebrow">YOUR NEXT STEP</span><h2>{article.cta.title}</h2><p>{article.cta.copy}</p></div>
+            <div className="article-cta-actions">
+              <Link to="/where-to-buy" className="button button-dark">Find a stockist <ArrowRight size={16} /></Link>
+              <Link to="/shop" className="button button-outline">Shop online <ArrowRight size={16} /></Link>
+              <a href={whatsappLink('Hello, I would like help finding a Dreams stockist near me.')} className="button button-outline" target="_blank" rel="noreferrer">WhatsApp us <ArrowUpRight size={16} /></a>
+            </div>
+          </aside>
+        ) : (
+          <>
+            <aside className="article-reminder"><Heart size={17} /><p>Questions about a Dreams product? <Link to="/contact">Our team is here to help.</Link></p></aside>
+            <Link to="/shop" className="button button-dark">Explore Dreams products <ArrowRight size={16} /></Link>
+          </>
+        )}
+      </article>
+    </main>
+  );
 }
 
 function Contact({ onSubmit }) {
