@@ -2011,7 +2011,7 @@ function App() {
   };
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  if (location.pathname === '/support/inbox') return <><FestiveSplash key={location.pathname} /><SupportDashboard /></>;
+  if (location.pathname.replace(/\/+$/, '') === '/support/inbox') return <><FestiveSplash key={location.pathname} /><SupportDashboard /></>;
 
   return <><FestiveSplash key={location.pathname} /><a href="#main" className="skip-link">Skip to content</a><Header cartCount={cartCount} /><Routes>
     <Route path="/" element={<Home products={products} onAdd={addToCart} onSubmit={submit} />} />
