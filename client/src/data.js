@@ -50,6 +50,7 @@ const retailStockistGroups = [
   {
     county: 'Nairobi County',
     towns: [
+      { town: 'Nairobi', outlets: [['Tushop Online', 'Supermarket']] },
       { town: 'Biashara Street', outlets: [['Made for Mum Baby Shop', 'Baby Shop'], ['Victoria Kids Baby Shop', 'Baby Shop']] },
       { town: 'Mwiki / Rongai', outlets: [['Rongai Supermarket, Mwiki', 'Supermarket'], ['Sherry Baby Shop, Mwiki', 'Baby Shop']] },
       { town: 'Kamukunji', outlets: [['Nazareth Baby Shop', 'Baby Shop'], ['Seran Baby Shop', 'Baby Shop']] },
